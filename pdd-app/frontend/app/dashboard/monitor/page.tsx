@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../../lib/store/useStore";
@@ -24,7 +24,8 @@ import {
   Volume2,
   VolumeX,
   FileText,
-  Check
+  Check,
+  History
 } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";

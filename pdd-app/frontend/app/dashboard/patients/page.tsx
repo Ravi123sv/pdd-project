@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   BrainCircuit,
   Heart,
-  Pulse
+  Activity as Pulse
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";

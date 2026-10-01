@@ -143,11 +143,11 @@ export default function ProfilePage() {
                         <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Master Clinical Key (Recovery)</p>
                         <div className="h-16 bg-white dark:bg-slate-900 border-2 border-border/50 rounded-2xl flex items-center justify-between px-6">
                            <p className="font-mono font-black text-xl tracking-[0.3em] text-primary">
-                              {user?.clinicalKey ? user.clinicalKey : 'NS-884920'}
+                              {(user as any)?.clinicalKey ? (user as any).clinicalKey : 'NS-884920'}
                            </p>
                            <button
                                 onClick={() => {
-                                    navigator.clipboard.writeText(user?.clinicalKey || 'NS-884920');
+                                    navigator.clipboard.writeText((user as any)?.clinicalKey || 'NS-884920');
                                     alert("Clinical Key copied to secure clipboard.");
                                 }}
                                 className="h-10 px-4 bg-slate-100 dark:bg-slate-800 rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-primary transition-all"

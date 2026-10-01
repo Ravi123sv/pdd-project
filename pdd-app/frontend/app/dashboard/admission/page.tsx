@@ -13,7 +13,8 @@ import {
   AlertCircle,
   Loader2,
   ArrowRight,
-  ShieldCheck
+  ShieldCheck,
+  AlertTriangle
 } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";

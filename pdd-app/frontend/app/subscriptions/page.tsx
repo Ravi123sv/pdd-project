@@ -61,7 +61,7 @@ export default function SubscriptionsPage() {
             icon={Cpu}
             loading={loading === 'free'}
             onSelect={() => handleSubscribe('free')}
-            active={!user?.subscriptionTier || user?.subscriptionTier === 'free'}
+            active={!(user as any)?.subscriptionTier || (user as any)?.subscriptionTier === 'free'}
           />
 
           <PlanCard
@@ -79,7 +79,7 @@ export default function SubscriptionsPage() {
             highlight
             loading={loading === 'enterprise'}
             onSelect={() => handleSubscribe('price_enterprise')}
-            active={user?.subscriptionTier === 'enterprise'}
+            active={(user as any)?.subscriptionTier === 'enterprise'}
           />
 
           <PlanCard
@@ -96,7 +96,7 @@ export default function SubscriptionsPage() {
             icon={Zap}
             loading={loading === 'research'}
             onSelect={() => handleSubscribe('price_research')}
-            active={user?.subscriptionTier === 'research'}
+            active={(user as any)?.subscriptionTier === 'research'}
           />
         </div>
 

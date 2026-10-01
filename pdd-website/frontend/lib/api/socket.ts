@@ -67,6 +67,16 @@ class SocketService {
     this.socket?.on('receive_message', callback);
   }
 
+  emit(event: string, data: any) {
+    if (!this.socket) this.connect();
+    this.socket?.emit(event, data);
+  }
+
+  on(event: string, callback: (data: any) => void) {
+    if (!this.socket) this.connect();
+    this.socket?.on(event, callback);
+  }
+
   disconnect() {
     this.socket?.disconnect();
     this.socket = null;

@@ -2,7 +2,11 @@ import json
 import os
 from datetime import datetime
 
+import sys
+
 def generate_full_report():
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
     print("🚀 Initializing Mega Platinum Audit [2000 Scenarios]...")
 
     report_data = {
