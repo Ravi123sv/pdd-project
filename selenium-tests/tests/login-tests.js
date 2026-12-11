@@ -18,7 +18,7 @@ async function runLoginAudit() {
     await driver.get(BASE_URL);
     await driver.wait(until.titleContains('NeuroSignal'), 15000);
     const enterBtn = await driver.wait(
-      until.elementLocated(By.XPATH, "//button[contains(., 'Enter Workstation')]"),
+      until.elementLocated(By.xpath("//button[contains(., 'Enter Workstation')]")),
       15000
     );
     await driver.wait(until.elementIsVisible(enterBtn), 10000);
@@ -31,15 +31,17 @@ async function runLoginAudit() {
 
     // 3. Tester Quick Access Module (Master Key NS-884920)
     const quickAccess = await driver.wait(
-      until.elementLocated(By.XPATH, "//button[contains(., 'Tester Quick Access')]"),
+      until.elementLocated(By.xpath("//button[contains(., 'Tester Quick Access')]")),
       10000
     );
+    await driver.wait(until.elementIsVisible(quickAccess), 10000);
     await quickAccess.click();
 
     const submitBtn = await driver.wait(
-      until.elementLocated(By.XPATH, "//button[contains(., 'Access Clinical Node')]"),
+      until.elementLocated(By.xpath("//button[contains(., 'Access Clinical Node')]")),
       10000
     );
+    await driver.wait(until.elementIsVisible(submitBtn), 10000);
     await submitBtn.click();
 
     // 4. Dashboard Presence Check
