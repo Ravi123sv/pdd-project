@@ -40,5 +40,8 @@ documentation/*Patent.md
 project/pdd-web/node_modules/
 *.zip
 *.log
+__pycache__/
+*.pyc
+.pytest_cache/
 project/pdd-web/.next/
 project/pdd-web/tf-env/
