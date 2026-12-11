@@ -27,9 +27,9 @@ jobs:
       - name: Lint & Typecheck Website & Mobile App
         run: |
           npm --prefix pdd-website/frontend run lint
-          npx --prefix pdd-website/frontend tsc --noEmit
+          (cd pdd-website/frontend && npx tsc --noEmit)
           npm --prefix pdd-app/frontend run lint
-          npx --prefix pdd-app/frontend tsc --noEmit
+          (cd pdd-app/frontend && npx tsc --noEmit)
 
       - name: Build Website & Mobile App Static Bundles
         run: |
@@ -38,9 +38,9 @@ jobs:
 
       - name: Install Testing Tools & Run Local E2E Audit
         run: |
-          npm install --no-save selenium-webdriver serve
+          npm install --no-save selenium-webdriver
           PORT=5000 JWT_SECRET=ci_test_secret_2026 node pdd-website/backend/express-server/index.js &
-          npx serve -s pdd-website/frontend/out -l 3000 &
+          python3 -m http.server 3000 --directory pdd-website/frontend/out &
           sleep 4
           NEUROSIGNAL_URL=http://localhost:3000/ node selenium-tests/tests/login-tests.js
 

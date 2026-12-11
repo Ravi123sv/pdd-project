@@ -48,7 +48,7 @@ async function runLoginAudit() {
 
     // 5. Patient Registry Verification
     await driver.get(BASE_URL + 'dashboard/patients');
-    await driver.wait(until.elementLocated(By.CSS('input')), 15000);
+    await driver.wait(until.elementLocated(By.css('input')), 15000);
     console.log("✅ Clinical Registry Load Verified.");
   } catch (err) {
     console.error("❌ Selenium Audit Failed:", err);
