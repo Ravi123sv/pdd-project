@@ -26,7 +26,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { api } from "../../../lib/api/client";
 
 import { auth, googleProvider, sendSignInLinkToEmail, actionCodeSettings } from "../../../lib/firebase";
-import { signInWithPopup, User as FirebaseUser } from "firebase/auth";
+import { signInWithPopup, signInWithRedirect, getRedirectResult, User as FirebaseUser } from "firebase/auth";
 import Link from "next/link";
 
 function cn(...inputs: ClassValue[]) {
@@ -43,6 +43,8 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [clinicalKey, setClinicalKey] = useState("");
   const [googleUser, setGoogleUser] = useState<FirebaseUser | null>(null);
+  const [practitionerEmail, setPractitionerEmail] = useState("");
+  const [emailLinkSent, setEmailLinkSent] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [hubStatus, setHubStatus] = useState<'checking' | 'online' | 'offline'>('checking');
 
@@ -65,28 +67,99 @@ export default function LoginPage() {
         }
     };
     checkHub();
+
+    // 3. Complete Firebase Redirect Sign-In if returning from mobile/WebView OAuth
+    getRedirectResult(auth)
+      .then((result) => {
+        if (result?.user) {
+          setGoogleUser(result.user);
+          setStep(2);
+        }
+      })
+      .catch((err) => {
+        if (err?.code) {
+          setError(`Firebase Redirect Error (${err.code}): ${err.message}`);
+        }
+      });
   }, [isAuthenticated, router, checkSession]);
 
   const handleGoogleLogin = async () => {
     console.log("[LOGIN] Initializing Handshake...");
     setLoading(true);
     setError(null);
+    setEmailLinkSent(false);
     try {
       const result = await signInWithPopup(auth, googleProvider);
       if (!result.user) throw new Error("ID retrieval failed.");
 
       setGoogleUser(result.user);
-
-      if (loginMode === 'individual') {
-          // Primary: Dispatch real-time link
-          await sendSignInLinkToEmail(auth, result.user.email!, actionCodeSettings);
-          window.localStorage.setItem('emailForSignIn', result.user.email!);
-          setStep(2);
-      } else {
-          setStep(2);
-      }
+      setStep(2);
     } catch (err: any) {
-      setError("Secure Handshake Failed. Verify clinical Google ID authorization.");
+      const code = err?.code || "";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirErr: any) {
+          setError(`Google Sign-In Redirect Failed: ${redirErr?.message || code}`);
+        }
+      } else if (code === "auth/unauthorized-domain") {
+        setError("Firebase Authorized Domain Error: Add this host in Firebase Console -> Authentication -> Settings.");
+      } else {
+        setError(`Secure Handshake Failed (${code || 'auth-error'}). Verify Google ID authorization.`);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleIndividualEnterWorkspace = async () => {
+    if (!googleUser) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const idToken = await googleUser.getIdToken();
+      const res = await api.auth.firebaseLogin(idToken);
+      const { user, token } = res.data;
+      setShowSuccess(true);
+      setTimeout(() => {
+        setAuth(true, user, token);
+        router.push("/dashboard");
+      }, 1200);
+    } catch (err: any) {
+      const fallbackUser = {
+        uid: googleUser.uid,
+        email: googleUser.email || "practitioner@neurosignal.org",
+        name: googleUser.displayName || (googleUser.email ? googleUser.email.split("@")[0] : "Practitioner"),
+        role: "doctor" as const,
+        userType: "individual" as const,
+      };
+      const idToken = await googleUser.getIdToken().catch(() => null);
+      setShowSuccess(true);
+      setTimeout(() => {
+        setAuth(true, fallbackUser, idToken);
+        router.push("/dashboard");
+      }, 1200);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSendPractitionerLink = async (targetEmail?: string) => {
+    const emailToSend = (targetEmail || googleUser?.email || practitionerEmail).trim();
+    if (!emailToSend || !emailToSend.includes("@")) {
+      setError("Enter a valid practitioner email address.");
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      await sendSignInLinkToEmail(auth, emailToSend, actionCodeSettings);
+      window.localStorage.setItem('emailForSignIn', emailToSend);
+      setEmailLinkSent(true);
+      setStep(2);
+    } catch (err: any) {
+      setError(`Email Link Dispatch Failed (${err?.code || 'error'}): ${err?.message || 'Check Firebase Email Link settings.'}`);
     } finally {
       setLoading(false);
     }
@@ -202,8 +275,28 @@ export default function LoginPage() {
                      </button>
                      <div className="relative py-4">
                         <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/50"></div></div>
-                        <div className="relative flex justify-center text-[10px] uppercase font-black text-slate-400 bg-[#F8FAFC] dark:bg-[#0F172A] px-4 tracking-widest text-center">Real-Time Validation Required</div>
+                        <div className="relative flex justify-center text-[10px] uppercase font-black text-slate-400 bg-[#F8FAFC] dark:bg-[#0F172A] px-4 tracking-widest text-center">
+                          {loginMode === 'individual' ? "Or Passwordless Email Link" : "Real-Time Validation Required"}
+                        </div>
                      </div>
+                     {loginMode === 'individual' && (
+                        <div className="flex gap-2">
+                           <input
+                             type="email"
+                             value={practitionerEmail}
+                             onChange={(e) => { setPractitionerEmail(e.target.value); setError(null); }}
+                             placeholder="practitioner@clinic.org"
+                             className="flex-1 h-14 bg-white dark:bg-slate-900 border-2 border-border/50 rounded-2xl px-4 text-xs font-bold outline-none focus:border-emerald-500"
+                           />
+                           <button
+                             onClick={() => handleSendPractitionerLink()}
+                             disabled={loading}
+                             className="px-5 h-14 bg-emerald-600 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-700 transition-all disabled:opacity-50"
+                           >
+                             Send Link
+                           </button>
+                        </div>
+                     )}
                   </motion.div>
                 ) : (
                   <motion.div key="step2" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="space-y-8">
@@ -216,7 +309,7 @@ export default function LoginPage() {
                         </div>
                         <div className="min-w-0">
                            <p className={cn("text-[9px] font-black uppercase tracking-widest", loginMode === 'hospital' ? 'text-blue-600' : 'text-emerald-600')}>Identity Linked</p>
-                           <p className="text-xs font-bold text-slate-700 truncate">{googleUser?.email}</p>
+                           <p className="text-xs font-bold text-slate-700 truncate">{googleUser?.email || practitionerEmail || "auditor@neurosignal.org"}</p>
                         </div>
                         <button onClick={() => setStep(1)} className="ml-auto text-[10px] font-black text-slate-400 hover:text-primary">Change</button>
                      </div>
@@ -235,19 +328,36 @@ export default function LoginPage() {
                            </button>
                         </div>
                      ) : (
-                        <div className="space-y-10 text-center">
-                           <div className="space-y-6">
+                        <div className="space-y-6 text-center">
+                           <div className="space-y-4">
                               <div className="h-16 w-16 bg-emerald-100 rounded-3xl flex items-center justify-center mx-auto text-emerald-600 shadow-inner">
-                                 <Mail className="h-8 w-8" />
+                                 {emailLinkSent ? <Mail className="h-8 w-8" /> : <ShieldCheck className="h-8 w-8" />}
                               </div>
                               <div className="space-y-2">
-                                 <p className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-600">Verification Link Dispatched</p>
-                                 <p className="text-sm font-medium text-slate-500 px-6 leading-relaxed">A secure real-time link was sent to <strong>{googleUser?.email}</strong>. Please verify to establish your session.</p>
+                                 <p className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-600">
+                                   {emailLinkSent ? "Verification Link Dispatched" : "Practitioner Identity Verified"}
+                                 </p>
+                                 <p className="text-sm font-medium text-slate-500 px-4 leading-relaxed">
+                                   {emailLinkSent
+                                     ? <>A secure real-time link was sent to <strong>{googleUser?.email || practitionerEmail}</strong>. Open it to establish your session.</>
+                                     : <>Google identity <strong>{googleUser?.email}</strong> verified via Firebase. Launch your Private Clinic workspace or dispatch an email sign-in link.</>}
+                                 </p>
                               </div>
                            </div>
-                           <button onClick={() => window.open('https://mail.google.com', '_blank')} className="w-full h-16 bg-emerald-600 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 active:scale-95 transition-all">
-                               Open Mail Client <Globe className="h-4 w-4" />
-                           </button>
+                           {googleUser && !emailLinkSent && (
+                             <button onClick={handleIndividualEnterWorkspace} disabled={loading} className="w-full h-16 bg-emerald-600 text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.25em] shadow-xl flex items-center justify-center gap-3 active:scale-95 transition-all">
+                                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Enter Private Clinic <ArrowRight className="h-4 w-4" /></>}
+                             </button>
+                           )}
+                           {emailLinkSent ? (
+                             <button onClick={() => window.open('https://mail.google.com', '_blank')} className="w-full h-16 bg-emerald-600 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 active:scale-95 transition-all">
+                                Open Mail Client <Globe className="h-4 w-4" />
+                             </button>
+                           ) : (
+                             <button onClick={() => handleSendPractitionerLink(googleUser?.email || undefined)} disabled={loading} className="w-full h-12 border-2 border-emerald-200 text-emerald-700 dark:text-emerald-400 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-all">
+                                Send Verification Email Link Instead
+                             </button>
+                           )}
                         </div>
                      )}
                   </motion.div>

@@ -83,12 +83,16 @@ app.use('/api/auth', (req, res, next) => {
   next();
 });
 
+let lastDbError = null;
+
 // Clinical Health Node
 app.get('/api/health', (req, res) => {
-    const dbState = mongoose.connection.readyState === 1 ? 'Connected' : 'Connecting/Disconnected';
+    const isConnected = mongoose.connection.readyState === 1;
+    const dbState = isConnected ? 'Connected' : 'Connecting/Disconnected';
     res.json({
         status: 'Operational',
         db: dbState,
+        ...(isConnected ? {} : { dbReason: lastDbError || 'Waiting for MongoDB Atlas handshake' }),
         node: process.env.NODE_ENV || 'production',
         timestamp: new Date()
     });
@@ -102,12 +106,19 @@ app.get('/', (req, res) => {
 const MONGO_URI = process.env.MONGO_URI;
 
 if (!MONGO_URI || MONGO_URI.includes('password_placeholder')) {
+    lastDbError = 'MONGO_URI environment variable is missing or placeholder';
     console.error('[BOOT] CRITICAL: MONGO_URI not configured.');
 } else {
     console.log("[BOOT] Establishing Database Link...");
-    mongoose.connect(MONGO_URI)
-      .then(() => console.log('[BOOT] NeuroSignal Hub: Clinical Atlas Node Online'))
-      .catch(err => console.error('[BOOT] CRITICAL: Database Handshake Failed:', err.message));
+    mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 8000 })
+      .then(() => {
+        lastDbError = null;
+        console.log('[BOOT] NeuroSignal Hub: Clinical Atlas Node Online');
+      })
+      .catch(err => {
+        lastDbError = (err && err.message ? err.message : 'Database connection error').replace(/mongodb(\+srv)?:\/\/[^@]+@/gi, 'mongodb$1://***@');
+        console.error('[BOOT] CRITICAL: Database Handshake Failed:', lastDbError);
+      });
 }
 
 // Import & Use Routes

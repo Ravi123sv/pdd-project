@@ -1,3 +1,4 @@
+const https = require('https');
 const mongoose = require('mongoose');
 const express = require('express');
 const router = express.Router();
@@ -7,6 +8,50 @@ const Hospital = require('../models/Hospital');
 
 const authMiddleware = require('../middleware/authMiddleware');
 const roleMiddleware = require('../middleware/roleMiddleware');
+
+const FIREBASE_PROJECT_ID = 'neuroai-9d460';
+let cachedFirebaseCerts = { certs: null, expiresAt: 0 };
+
+function fetchFirebaseCerts() {
+    if (cachedFirebaseCerts.certs && Date.now() < cachedFirebaseCerts.expiresAt) {
+        return Promise.resolve(cachedFirebaseCerts.certs);
+    }
+    return new Promise((resolve, reject) => {
+        https.get('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com', (resp) => {
+            let body = '';
+            resp.on('data', (chunk) => { body += chunk; });
+            resp.on('end', () => {
+                try {
+                    const certs = JSON.parse(body);
+                    const cc = resp.headers['cache-control'] || '';
+                    const match = cc.match(/max-age=(\d+)/);
+                    const ttlMs = match ? parseInt(match[1], 10) * 1000 : 3600000;
+                    cachedFirebaseCerts = { certs, expiresAt: Date.now() + ttlMs };
+                    resolve(certs);
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        }).on('error', reject);
+    });
+}
+
+async function verifyFirebaseIdToken(idToken) {
+    const decodedHeader = jwt.decode(idToken, { complete: true });
+    if (!decodedHeader || !decodedHeader.header || !decodedHeader.header.kid) {
+        throw new Error('Invalid Firebase ID token header');
+    }
+    const certs = await fetchFirebaseCerts();
+    const cert = certs[decodedHeader.header.kid];
+    if (!cert) {
+        throw new Error('Unknown Firebase signing key');
+    }
+    return jwt.verify(idToken, cert, {
+        algorithms: ['RS256'],
+        audience: FIREBASE_PROJECT_ID,
+        issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`
+    });
+}
 
 // SECURITY: Retrieve secret from environment variable (fallback only for local dev/testing).
 const JWT_SECRET = process.env.JWT_SECRET || 'neurosignal_titanium_master_2026';
@@ -31,6 +76,64 @@ router.post('/register-hospital', async (req, res) => {
     res.status(201).json({ success: true, hospital: newHospital });
   } catch (err) {
     res.status(400).json({ message: 'Hospital registration failed. Key or ID might already exist.' });
+  }
+});
+
+// Firebase OAuth / Email-Link Token Exchange (Individual Practitioner & Cloud Identity)
+router.post('/firebase-login', async (req, res) => {
+  const { idToken } = req.body || {};
+  if (typeof idToken !== 'string' || !idToken.trim()) {
+    return res.status(400).json({ message: 'Validation Error: Firebase idToken is required.' });
+  }
+
+  try {
+    const claims = await verifyFirebaseIdToken(idToken.trim());
+    const uid = claims.user_id || claims.sub;
+    const email = (claims.email || `${uid}@practitioner.neurosignal.org`).toLowerCase();
+    const name = claims.name || email.split('@')[0];
+    const hospitalId = `IND-${uid.slice(-6).toUpperCase()}`;
+
+    let userObj = {
+      _id: uid,
+      uid,
+      email,
+      name,
+      role: 'doctor',
+      userType: 'individual',
+      hospitalId,
+      hospitalName: 'Private Clinic'
+    };
+
+    if (mongoose.connection.readyState === 1) {
+      const dbUser = await User.findOneAndUpdate(
+        { email },
+        {
+          $set: { name, hospitalId, hospitalName: 'Private Clinic', userType: 'individual' },
+          $setOnInsert: { email, role: 'doctor' }
+        },
+        { upsert: true, new: true }
+      );
+      userObj = {
+        _id: dbUser._id,
+        uid,
+        email: dbUser.email,
+        name: dbUser.name,
+        role: dbUser.role,
+        userType: 'individual',
+        hospitalId: dbUser.hospitalId,
+        hospitalName: dbUser.hospitalName || 'Private Clinic'
+      };
+    }
+
+    const token = jwt.sign(
+      { id: userObj._id, role: userObj.role, userType: 'individual', hospitalId: userObj.hospitalId, email: userObj.email, name: userObj.name },
+      JWT_SECRET,
+      { expiresIn: '12h' }
+    );
+    res.json({ token, user: userObj });
+  } catch (err) {
+    console.warn('[AUTH] Firebase token verification failed:', err.message);
+    res.status(401).json({ message: 'Invalid or expired Firebase identity token.' });
   }
 });
 

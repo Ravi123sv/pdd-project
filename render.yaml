@@ -6,6 +6,7 @@ services:
     rootDir: pdd-website/backend/express-server
     buildCommand: "npm install"
     startCommand: "node index.js"
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production

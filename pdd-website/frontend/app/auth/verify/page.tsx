@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { auth, isSignInWithEmailLink, signInWithEmailLink } from "../../../lib/firebase";
 import { useRouter } from "next/navigation";
 import { useStore } from "../../../lib/store/useStore";
+import { api } from "../../../lib/api/client";
 import { Loader2, ShieldCheck, AlertTriangle } from "lucide-react";
 
 /**
  * AuthVerifyPage
- * Handles the incoming Firebase Email Link callback to complete the professional handshake.
+ * Handles the incoming Firebase Email Link callback to complete the professional handshake
+ * and exchanges the Firebase ID token for a Clinical Hub JWT.
  */
 export default function AuthVerifyPage() {
   const router = useRouter();
@@ -18,35 +20,48 @@ export default function AuthVerifyPage() {
 
   useEffect(() => {
     const finalizeHandshake = async () => {
-      if (isSignInWithEmailLink(auth, window.location.href)) {
-        let email = window.localStorage.getItem('emailForSignIn');
+      if (!isSignInWithEmailLink(auth, window.location.href)) {
+        setStatus('error');
+        setErrorMsg("Invalid or expired clinical verification link. Please request a new sign-in link.");
+        return;
+      }
 
-        if (!email) {
-          // If email is missing (e.g. user opened link on different device)
-          email = window.prompt('Please provide your email for confirmation');
-        }
+      let email = window.localStorage.getItem('emailForSignIn');
+      if (!email) {
+        email = window.prompt('Please provide your email for confirmation');
+      }
+      if (!email) {
+        setStatus('error');
+        setErrorMsg("Practitioner email confirmation is required to complete verification.");
+        return;
+      }
 
+      try {
+        const result = await signInWithEmailLink(auth, email, window.location.href);
+        window.localStorage.removeItem('emailForSignIn');
+
+        const idToken = await result.user.getIdToken();
         try {
-          const result = await signInWithEmailLink(auth, email!, window.location.href);
-          window.localStorage.removeItem('emailForSignIn');
-
-          const userData = {
+          const res = await api.auth.firebaseLogin(idToken);
+          const { user, token } = res.data;
+          setAuth(true, user, token);
+        } catch {
+          // Graceful local fallback if cloud hub is unreachable
+          const fallbackUser = {
             uid: result.user.uid,
             email: result.user.email!,
-            name: result.user.displayName || 'Practitioner',
+            name: result.user.displayName || result.user.email!.split('@')[0],
             role: 'doctor' as const,
             userType: 'individual' as const,
           };
-
-          const idToken = await result.user.getIdToken();
-          setAuth(true, userData, idToken);
-          setStatus('success');
-
-          setTimeout(() => router.push("/dashboard"), 2000);
-        } catch (error: any) {
-          setStatus('error');
-          setErrorMsg(error.message || "Clinical handshake failed.");
+          setAuth(true, fallbackUser, idToken);
         }
+
+        setStatus('success');
+        setTimeout(() => router.push("/dashboard"), 1500);
+      } catch (error: any) {
+        setStatus('error');
+        setErrorMsg(error?.message || "Clinical handshake failed.");
       }
     };
 

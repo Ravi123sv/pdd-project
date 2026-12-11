@@ -5,6 +5,7 @@ const Asset = require('../models/Asset');
 const Hospital = require('../models/Hospital');
 const User = require('../models/User');
 const Session = require('../models/Session');
+const Alert = require('../models/Alert');
 const authMiddleware = require('../middleware/authMiddleware');
 const roleMiddleware = require('../middleware/roleMiddleware');
 
@@ -20,6 +21,7 @@ router.post('/', authMiddleware, roleMiddleware(['admin']), async (req, res) => 
     await Hospital.deleteMany({ hospitalId });
     await User.deleteMany({ hospitalId });
     await Session.deleteMany({ hospitalId });
+    await Alert.deleteMany({ hospitalId });
 
     // Seed Hospital Base
     const hospital = new Hospital({
@@ -53,31 +55,67 @@ router.post('/', authMiddleware, roleMiddleware(['admin']), async (req, res) => 
     await technician.save();
 
     // Seed Sessions
+    const sampleEcgWave = Array.from({ length: 100 }, (_, i) => {
+        const phase = (i % 25) / 25;
+        if (phase > 0.35 && phase < 0.45) return 32 * Math.sin(((phase - 0.35) / 0.1) * Math.PI);
+        return Math.sin(i * 0.4) * 3;
+    });
+    const sampleEegWave = Array.from({ length: 100 }, (_, i) => 6 * Math.sin(i * 0.5) + 2.5 * Math.cos(i * 1.1));
+
     const sessions = [
         {
             patient: createdPatients[0]._id,
+            patientId: createdPatients[0].patientId,
             technician: technician._id,
+            technicianEmail: technician.email,
+            technicianName: technician.name,
             hospitalId,
             testType: 'ECG',
             quality: 98,
             findings: 'Normal sinus rhythm. Slight artifact in lead V1.',
             durationSeconds: 120,
-            startTime: new Date(Date.now() - 86400000), // Yesterday
+            startTime: new Date(Date.now() - 86400000),
+            waveformSnapshot: sampleEcgWave,
             status: 'completed'
         },
         {
             patient: createdPatients[1]._id,
+            patientId: createdPatients[1].patientId,
             technician: technician._id,
+            technicianEmail: technician.email,
+            technicianName: technician.name,
             hospitalId,
             testType: 'EEG',
             quality: 92,
             findings: 'Alpha wave dominance in occipital leads. No seizure activity noted.',
             durationSeconds: 300,
-            startTime: new Date(Date.now() - 172800000), // 2 days ago
+            startTime: new Date(Date.now() - 172800000),
+            waveformSnapshot: sampleEegWave,
             status: 'completed'
         }
     ];
     await Session.insertMany(sessions);
+
+    // Seed Alerts
+    await Alert.insertMany([
+      {
+        hospitalId,
+        type: 'system',
+        title: 'CLINICAL HUB ONLINE',
+        body: 'NeuroSignal Institutional Atlas synchronized with primary diagnostic rooms.',
+        category: 'SYSTEM',
+        technician: 'System Core'
+      },
+      {
+        hospitalId,
+        type: 'warning',
+        title: 'ELECTRODE IMPEDANCE CHECK',
+        body: 'Routine calibration scheduled for EEG Cap (M) in Neurology Bay 02.',
+        category: 'CLINICAL',
+        patientId: 'MRN-1002',
+        technician: 'John Tech'
+      }
+    ]);
 
     // Seed Assets
     const assets = [
