@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const Patient = require('../models/Patient');
 const Asset = require('../models/Asset');
@@ -6,6 +7,7 @@ const Hospital = require('../models/Hospital');
 const User = require('../models/User');
 const Session = require('../models/Session');
 const Alert = require('../models/Alert');
+const localDb = require('../db_local');
 const authMiddleware = require('../middleware/authMiddleware');
 const roleMiddleware = require('../middleware/roleMiddleware');
 
@@ -15,6 +17,10 @@ router.post('/', authMiddleware, roleMiddleware(['admin']), async (req, res) => 
   if (!hospitalId) return res.status(400).json({ message: 'hospitalId is required' });
 
   try {
+    if (mongoose.connection.readyState !== 1) {
+      await localDb.ensureMasterSeeded();
+      return res.json({ message: 'Local Vault Seeding Successful', hospital: 'NS-884920' });
+    }
     // Clear existing for this hospital
     await Patient.deleteMany({ hospitalId });
     await Asset.deleteMany({ hospitalId });

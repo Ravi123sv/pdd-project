@@ -3,7 +3,10 @@ const express = require('express');
 const router = express.Router();
 const Session = require('../models/Session');
 const Patient = require('../models/Patient');
+const localDb = require('../db_local');
 const authMiddleware = require('../middleware/authMiddleware');
+
+const isMongoReady = () => mongoose.connection.readyState === 1;
 
 // Apply protection to all clinical session routes
 router.use(authMiddleware);
@@ -29,6 +32,11 @@ router.get('/:hospitalId', async (req, res) => {
     if (req.user.hospitalId && req.user.hospitalId !== req.params.hospitalId) {
       return res.status(403).json({ message: 'Forbidden: Cross-hospital session access denied.' });
     }
+    if (!isMongoReady()) {
+      await localDb.ensureMasterSeeded();
+      const sessions = await localDb.sessions.find({ hospitalId: req.params.hospitalId }).sort({ startTime: -1 });
+      return res.json(sessions);
+    }
     const sessions = await Session.find({ hospitalId: req.params.hospitalId })
       .populate('patient')
       .populate('technician', 'name email role')
@@ -44,6 +52,11 @@ router.get('/active/:hospitalId', async (req, res) => {
     try {
         if (req.user.hospitalId && req.user.hospitalId !== req.params.hospitalId) {
             return res.status(403).json({ message: 'Forbidden: Cross-hospital session access denied.' });
+        }
+        if (!isMongoReady()) {
+            await localDb.ensureMasterSeeded();
+            const sessions = await localDb.sessions.find({ hospitalId: req.params.hospitalId, status: 'active' }).limit(5);
+            return res.json(sessions);
         }
         const sessions = await Session.find({ hospitalId: req.params.hospitalId, status: 'active' })
             .populate('patient', 'name patientId department')
@@ -63,6 +76,37 @@ router.post('/', async (req, res) => {
   }
 
   try {
+    if (!isMongoReady()) {
+      await localDb.ensureMasterSeeded();
+      let patientDoc = await localDb.patients.findOne({ patientId, hospitalId });
+      if (!patientDoc) {
+        patientDoc = await localDb.patients.insert({
+          patientId,
+          name: patientName || `Patient ${patientId}`,
+          hospitalId,
+          department: 'General',
+          createdAt: new Date()
+        });
+      }
+      const created = await localDb.sessions.insert({
+        patient: patientDoc,
+        patientId,
+        technician: { name: req.user.name || 'Practitioner', email: req.user.email || technicianEmail, role: req.user.role },
+        technicianEmail: req.user.email || technicianEmail,
+        technicianName: req.user.name,
+        hospitalId,
+        testType,
+        quality: req.body.quality || 100,
+        findings: req.body.findings,
+        aiSummary: req.body.aiSummary,
+        durationSeconds: durationSeconds || 0,
+        startTime: startTime || new Date(),
+        status: 'completed',
+        waveformSnapshot: req.body.waveformSnapshot,
+        annotations: req.body.annotations
+      });
+      return res.status(201).json(created);
+    }
     const resolvedPatientId = await resolvePatientObjectId(patientId, hospitalId, patientName);
     const techObjectId = mongoose.Types.ObjectId.isValid(req.user.id) ? req.user.id : undefined;
 
@@ -101,6 +145,15 @@ router.post('/sync-session', async (req, res) => {
         if (!patientId || !hospitalId) {
             return res.status(400).json({ message: 'Validation Error: patientId and hospitalId are required.' });
         }
+        if (!isMongoReady()) {
+            await localDb.ensureMasterSeeded();
+            await localDb.sessions.update(
+                { patientId, hospitalId, startTime },
+                { $set: { ...req.body, status: 'completed' } },
+                { upsert: true }
+            );
+            return res.json({ success: true });
+        }
         const resolvedPatientId = await resolvePatientObjectId(patientId, hospitalId, patientName);
         await Session.findOneAndUpdate(
             { patientId, hospitalId, startTime },
@@ -116,6 +169,16 @@ router.post('/sync-session', async (req, res) => {
 // Update session (e.g. adding AI summary later)
 router.put('/:id', async (req, res) => {
     try {
+        if (!isMongoReady()) {
+            const existingLocal = await localDb.sessions.findOne({ _id: req.params.id });
+            if (!existingLocal) return res.status(404).json({ message: 'Session not found.' });
+            if (req.user.hospitalId && existingLocal.hospitalId !== req.user.hospitalId) {
+                return res.status(403).json({ message: 'Forbidden: Cross-hospital modification denied.' });
+            }
+            await localDb.sessions.update({ _id: req.params.id }, { $set: req.body });
+            const updatedLocal = await localDb.sessions.findOne({ _id: req.params.id });
+            return res.json(updatedLocal);
+        }
         const existing = await Session.findById(req.params.id);
         if (!existing) return res.status(404).json({ message: 'Session not found.' });
         if (req.user.hospitalId && existing.hospitalId !== req.user.hospitalId) {

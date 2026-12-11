@@ -1,7 +1,11 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const Patient = require('../models/Patient');
+const localDb = require('../db_local');
 const authMiddleware = require('../middleware/authMiddleware');
+
+const isMongoReady = () => mongoose.connection.readyState === 1;
 
 // Apply protection to all clinical patient routes
 router.use(authMiddleware);
@@ -11,6 +15,11 @@ router.get('/:hospitalId', async (req, res) => {
   try {
     if (req.user.hospitalId && req.user.hospitalId !== req.params.hospitalId) {
       return res.status(403).json({ message: 'Forbidden: Cross-hospital registry access denied.' });
+    }
+    if (!isMongoReady()) {
+      await localDb.ensureMasterSeeded();
+      const patients = await localDb.patients.find({ hospitalId: req.params.hospitalId });
+      return res.json(patients);
     }
     const patients = await Patient.find({ hospitalId: req.params.hospitalId });
     res.json(patients);
@@ -39,6 +48,23 @@ router.post('/', async (req, res) => {
   }
 
   try {
+    if (!isMongoReady()) {
+      await localDb.ensureMasterSeeded();
+      const existing = await localDb.patients.findOne({ patientId, hospitalId });
+      if (existing) {
+        return res.status(409).json({ message: 'Conflict: MRN already registered in this clinical node.' });
+      }
+      const created = await localDb.patients.insert({
+        patientId,
+        name,
+        age: numericAge,
+        department: department || 'General',
+        hospitalId,
+        createdAt: new Date()
+      });
+      return res.status(201).json(created);
+    }
+
     // 3. Collision Check
     const existing = await Patient.findOne({ patientId, hospitalId });
     if (existing) {
@@ -63,6 +89,15 @@ router.post('/', async (req, res) => {
 router.post('/sync-sql', async (req, res) => {
     const { id, name, age, hospitalId } = req.body;
     try {
+        if (!isMongoReady()) {
+            await localDb.ensureMasterSeeded();
+            await localDb.patients.update(
+                { patientId: id },
+                { $set: { patientId: id, name, age, hospitalId } },
+                { upsert: true }
+            );
+            return res.json({ success: true });
+        }
         await Patient.findOneAndUpdate(
             { patientId: id },
             { name, age, hospitalId },

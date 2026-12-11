@@ -88,11 +88,12 @@ let lastDbError = null;
 // Clinical Health Node
 app.get('/api/health', (req, res) => {
     const isConnected = mongoose.connection.readyState === 1;
-    const dbState = isConnected ? 'Connected' : 'Connecting/Disconnected';
+    const dbState = isConnected ? 'Connected' : 'Fallback (Local Vault)';
     res.json({
         status: 'Operational',
         db: dbState,
-        ...(isConnected ? {} : { dbReason: lastDbError || 'Waiting for MongoDB Atlas handshake' }),
+        dbMode: isConnected ? 'mongodb' : 'nedb-fallback',
+        ...(isConnected ? {} : { dbReason: lastDbError || 'Waiting for external database handshake' }),
         node: process.env.NODE_ENV || 'production',
         timestamp: new Date()
     });
@@ -106,8 +107,8 @@ app.get('/', (req, res) => {
 const MONGO_URI = process.env.MONGO_URI;
 
 if (!MONGO_URI || MONGO_URI.includes('password_placeholder')) {
-    lastDbError = 'MONGO_URI environment variable is missing or placeholder';
-    console.error('[BOOT] CRITICAL: MONGO_URI not configured.');
+    lastDbError = 'Database connection string not configured';
+    console.warn('[BOOT] External database URI not configured; using resilient NeDB local vault.');
 } else {
     console.log("[BOOT] Establishing Database Link...");
     mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 8000 })

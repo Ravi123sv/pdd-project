@@ -5,6 +5,7 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Hospital = require('../models/Hospital');
+const localDb = require('../db_local');
 
 const authMiddleware = require('../middleware/authMiddleware');
 const roleMiddleware = require('../middleware/roleMiddleware');
@@ -64,6 +65,19 @@ router.post('/register-hospital', async (req, res) => {
   const { name, adminEmail, clinicalKey } = req.body;
   try {
     const hospitalId = `HOSP-${Math.floor(1000 + Math.random() * 9000)}`;
+    if (mongoose.connection.readyState !== 1) {
+      await localDb.ensureMasterSeeded();
+      const created = await localDb.hospitals.insert({
+        hospitalId,
+        name,
+        adminEmail: (adminEmail || '').toLowerCase(),
+        clinicalKey,
+        authorizedEmails: [{ _id: `auth-${Date.now()}`, email: (adminEmail || '').toLowerCase(), role: 'admin' }],
+        subscriptionTier: 'free',
+        createdAt: new Date()
+      });
+      return res.status(201).json({ success: true, hospital: created });
+    }
     const newHospital = new Hospital({
       hospitalId,
       name,
@@ -179,7 +193,33 @@ router.post('/login-key', async (req, res) => {
     }
 
     if (mongoose.connection.readyState !== 1) {
-        return res.status(503).json({ message: 'Clinical Atlas database is currently unavailable.' });
+        await localDb.ensureMasterSeeded();
+        const localHospital = await localDb.hospitals.findOne({ clinicalKey: normalizedKey });
+        if (!localHospital) {
+            return res.status(401).json({ message: 'Invalid clinical key. Please check your institutional credentials.' });
+        }
+        const isAuth = localHospital.adminEmail.toLowerCase() === normalizedEmail ||
+                       (localHospital.authorizedEmails || []).some(a => a.email.toLowerCase() === normalizedEmail);
+        if (!isAuth) {
+            return res.status(403).json({ message: `Access Denied: Your Google ID (${normalizedEmail}) is not authorized for this hospital hub.` });
+        }
+        const localUser = {
+            _id: `local-${normalizedEmail}`,
+            uid: `local-${normalizedEmail}`,
+            email: normalizedEmail,
+            name: normalizedEmail.split('@')[0],
+            role: localHospital.adminEmail.toLowerCase() === normalizedEmail ? 'admin' : 'doctor',
+            userType: 'hospital',
+            hospitalId: localHospital.hospitalId,
+            hospitalName: localHospital.name,
+            clinicalKey: normalizedKey
+        };
+        const token = jwt.sign(
+            { id: localUser._id, role: localUser.role, hospitalId: localUser.hospitalId, email: localUser.email, name: localUser.name },
+            JWT_SECRET,
+            { expiresIn: '12h' }
+        );
+        return res.json({ token, user: localUser });
     }
 
     // 2. Standard DB Lookup
@@ -259,6 +299,20 @@ router.get('/hospital-team/:hospitalId', authMiddleware, async (req, res) => {
              return res.status(403).json({ message: 'Unauthorized hospital context.' });
         }
 
+        if (mongoose.connection.readyState !== 1) {
+            await localDb.ensureMasterSeeded();
+            const localHospital = await localDb.hospitals.findOne({ hospitalId: req.params.hospitalId });
+            if (!localHospital) return res.status(404).json({ message: 'Hospital not found' });
+            const localUsers = await localDb.users.find({ hospitalId: req.params.hospitalId });
+            const members = localUsers.map(u => ({ _id: u._id, email: u.email, name: u.name, role: u.role, status: 'active' }));
+            (localHospital.authorizedEmails || []).forEach(a => {
+                if (!members.find(m => m.email === a.email)) {
+                    members.push({ _id: `pending-${a._id || a.email}`, email: a.email, name: 'Pending Access', role: a.role, status: 'authorized' });
+                }
+            });
+            return res.json(members);
+        }
+
         const hospital = await Hospital.findOne({ hospitalId: req.params.hospitalId });
         if (!hospital) {
             if (req.params.hospitalId === 'HOSP-MASTER') {
@@ -304,6 +358,18 @@ router.get('/hospital-team/:hospitalId', authMiddleware, async (req, res) => {
 router.post('/authorize-staff', authMiddleware, roleMiddleware(['admin']), async (req, res) => {
     const { hospitalId, email, role } = req.body;
     try {
+        if (mongoose.connection.readyState !== 1) {
+            await localDb.ensureMasterSeeded();
+            const hosp = await localDb.hospitals.findOne({ hospitalId });
+            if (!hosp) return res.status(404).json({ message: 'Hospital hub not found' });
+            const list = hosp.authorizedEmails || [];
+            if (list.some(a => a.email === email.toLowerCase())) {
+                return res.status(400).json({ message: 'Practitioner already authorized' });
+            }
+            list.push({ _id: `auth-${Date.now()}`, email: email.toLowerCase(), role });
+            await localDb.hospitals.update({ hospitalId }, { $set: { authorizedEmails: list } });
+            return res.json({ success: true, message: `Access granted to ${email}` });
+        }
         const hospital = await Hospital.findOne({ hospitalId });
         if (!hospital) return res.status(404).json({ message: 'Hospital hub not found' });
 
@@ -323,6 +389,15 @@ router.post('/authorize-staff', authMiddleware, roleMiddleware(['admin']), async
 router.post('/remove-staff', authMiddleware, roleMiddleware(['admin']), async (req, res) => {
     const { hospitalId, email } = req.body;
     try {
+        if (mongoose.connection.readyState !== 1) {
+            await localDb.ensureMasterSeeded();
+            const hosp = await localDb.hospitals.findOne({ hospitalId });
+            if (!hosp) return res.status(404).json({ message: 'Hospital hub not found' });
+            const filtered = (hosp.authorizedEmails || []).filter(a => a.email !== email);
+            await localDb.hospitals.update({ hospitalId }, { $set: { authorizedEmails: filtered } });
+            await localDb.users.remove({ email, hospitalId }, { multi: true });
+            return res.json({ success: true, message: `Access revoked for ${email}` });
+        }
         const hospital = await Hospital.findOne({ hospitalId });
         if (!hospital) return res.status(404).json({ message: 'Hospital hub not found' });
 
