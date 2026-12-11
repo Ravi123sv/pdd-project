@@ -2,7 +2,10 @@ const mongoose = require('mongoose');
 
 const SessionSchema = new mongoose.Schema({
   patient: { type: mongoose.Schema.Types.ObjectId, ref: 'Patient', required: true },
-  technician: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  patientId: { type: String },
+  technician: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: false },
+  technicianEmail: { type: String },
+  technicianName: { type: String },
   hospitalId: { type: String, required: true },
   testType: { type: String, enum: ['ECG', 'EEG', 'EMG'], required: true },
   quality: { type: Number }, // SQI

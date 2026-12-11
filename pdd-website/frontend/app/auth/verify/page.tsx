@@ -38,8 +38,8 @@ export default function AuthVerifyPage() {
             userType: 'individual' as const,
           };
 
-          localStorage.setItem("user_session", JSON.stringify({ user: userData, token: await result.user.getIdToken() }));
-          setAuth(true, userData);
+          const idToken = await result.user.getIdToken();
+          setAuth(true, userData, idToken);
           setStatus('success');
 
           setTimeout(() => router.push("/dashboard"), 2000);

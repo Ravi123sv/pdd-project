@@ -42,7 +42,7 @@ export default function SubscriptionsPage() {
         <div className="text-center space-y-4 max-w-2xl mx-auto">
           <h1 className="text-5xl font-black text-foreground tracking-tighter uppercase">Clinical Scale AI</h1>
           <p className="text-lg font-medium text-slate-500 leading-relaxed">
-            Choose the neural logic tier that matches your unit's diagnostic requirements and data sovereignty needs.
+            Choose the neural logic tier that matches your unit&apos;s diagnostic requirements and data sovereignty needs.
           </p>
         </div>
 

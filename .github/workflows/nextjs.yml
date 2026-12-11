@@ -24,12 +24,16 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
       - name: Install dependencies
         run: npm install
         working-directory: pdd-website/frontend
-      - name: Build with Next.js
-        run: npm run build
+      - name: Lint & Build with Next.js
+        run: npm run lint && npm run build
         working-directory: pdd-website/frontend
+        env:
+          GITHUB_PAGES: "true"
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

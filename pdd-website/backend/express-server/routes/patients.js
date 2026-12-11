@@ -9,6 +9,9 @@ router.use(authMiddleware);
 // Get all patients for a hospital
 router.get('/:hospitalId', async (req, res) => {
   try {
+    if (req.user.hospitalId && req.user.hospitalId !== req.params.hospitalId) {
+      return res.status(403).json({ message: 'Forbidden: Cross-hospital registry access denied.' });
+    }
     const patients = await Patient.find({ hospitalId: req.params.hospitalId });
     res.json(patients);
   } catch (err) {

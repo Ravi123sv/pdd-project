@@ -185,7 +185,7 @@ export default function ExternalIngestPage() {
                         <div className="space-y-4">
                            <h4 className="text-2xl font-black tracking-tight text-primary">Clinical Observation Report</h4>
                            <p className="text-sm font-medium leading-relaxed text-slate-300 bg-white/5 p-8 rounded-[2rem] border border-white/5 italic">
-                              "{analysis}"
+                              &ldquo;{analysis}&rdquo;
                            </p>
                         </div>
 

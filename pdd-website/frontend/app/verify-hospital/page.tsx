@@ -131,7 +131,7 @@ export default function VerifyHospitalPage() {
                 <button onClick={handleVerifyOTP} disabled={otp.some(d => !d) || loading} className="w-full h-16 bg-primary text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] shadow-xl flex items-center justify-center gap-4 active:scale-95 transition-all disabled:opacity-50">
                    {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Verify Credentials <ShieldCheck className="h-4 w-4" /></>}
                 </button>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Didn't receive code? <button onClick={handleSendOTP} className="text-primary hover:underline">Resend</button></p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Didn&apos;t receive code? <button onClick={handleSendOTP} className="text-primary hover:underline">Resend</button></p>
               </motion.div>
             )}
 

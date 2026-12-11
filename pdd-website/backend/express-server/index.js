@@ -20,14 +20,68 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
     console.error("[BOOT] CRITICAL FAILURE: JWT_SECRET environment variable is missing. Authentication will fail.");
 }
 
+const ALLOWED_ORIGINS = [
+  'https://ravi123sv.github.io',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:3001',
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+  ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map(s => s.trim()) : [])
+];
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
+};
+
 const app = express();
+app.disable('x-powered-by');
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: "*" }
+  cors: {
+    origin: ALLOWED_ORIGINS,
+    methods: ['GET', 'POST']
+  }
 });
 
-app.use(cors());
-app.use(express.json());
+// Security Headers Middleware
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+  next();
+});
+
+app.use(cors(corsOptions));
+app.use(express.json({ limit: '10mb' }));
+
+// Lightweight Auth Rate Limiter (60 req/min per IP)
+const authRateMap = new Map();
+app.use('/api/auth', (req, res, next) => {
+  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+  const now = Date.now();
+  const entry = authRateMap.get(ip) || { count: 0, resetAt: now + 60000 };
+  if (now > entry.resetAt) {
+    entry.count = 0;
+    entry.resetAt = now + 60000;
+  }
+  entry.count += 1;
+  authRateMap.set(ip, entry);
+  if (entry.count > 60) {
+    return res.status(429).json({ message: 'Too many authentication attempts. Please wait a minute.' });
+  }
+  next();
+});
 
 // Clinical Health Node
 app.get('/api/health', (req, res) => {
@@ -88,8 +142,20 @@ try {
 // WebSocket Unit Handshake
 io.on('connection', (socket) => {
   console.log('Clinical Node Joined:', socket.id);
-  socket.on('join_channel', (channel) => socket.join(channel));
-  socket.on('broadcast_signal', (data) => socket.to(data.channel).emit('receive_signal', data));
+  socket.on('join_channel', (channel) => {
+    if (channel) socket.join(channel);
+  });
+  socket.on('broadcast_signal', (data) => {
+    if (data?.channel) socket.to(data.channel).emit('receive_signal', data);
+  });
+  socket.on('send_message', (data) => {
+    if (data?.channel) io.to(data.channel).emit('receive_message', data);
+  });
+  socket.on('trigger_red_alert', (data) => {
+    const payload = { ...data, channel: 'RED_ALERT', timestamp: new Date().toISOString() };
+    io.emit('receive_red_alert', payload);
+    io.emit('receive_message', payload);
+  });
   socket.on('disconnect', () => console.log('Clinical Node Disconnected'));
 });
 

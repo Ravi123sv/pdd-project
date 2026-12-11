@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -110,8 +110,7 @@ export default function LoginPage() {
 
       setShowSuccess(true);
       setTimeout(() => {
-          localStorage.setItem("user_session", JSON.stringify({ user, token }));
-          setAuth(true, user);
+          setAuth(true, { ...user, userType: user.userType || 'hospital' }, token);
           router.push("/dashboard");
       }, 1500);
     } catch (err: any) {
@@ -196,7 +195,7 @@ export default function LoginPage() {
                      <button onClick={handleGoogleLogin} disabled={loading} className="w-full h-20 bg-white dark:bg-slate-800 border-2 border-border/50 rounded-3xl flex items-center justify-center gap-4 hover:border-primary/50 transition-all font-bold group disabled:opacity-50">
                         {loading ? <Loader2 className="h-6 w-6 animate-spin text-primary" /> : (
                            <>
-                             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="h-6 w-6 group-hover:scale-110 transition-transform" />
+                             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="h-6 w-6 group-hover:scale-110 transition-transform" />
                              <span className="text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-white">Verify Identity via Google</span>
                            </>
                         )}

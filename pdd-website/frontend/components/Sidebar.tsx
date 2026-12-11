@@ -85,7 +85,7 @@ export default function Sidebar({ isCollapsed, setCollapsed }: SidebarProps) {
             </div>
           </div>
         ) : (
-          <img src="/assets/icon/app_icon.svg" alt="Logo" className="h-8 w-8" />
+          <img src="https://ravi123sv.github.io/pdd-project/assets/icon/app_icon.svg" alt="Logo" className="h-8 w-8" />
         )}
       </div>
 

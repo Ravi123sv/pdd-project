@@ -131,8 +131,8 @@ export default function DashboardPage() {
           </h1>
           <p className="text-white/70 font-medium max-w-lg">
             {isHospital
-              ? `Managing ${user?.hospitalName} � Active Clinical Environment`
-              : "Standalone Session Mode � Encrypted Local Processing"}
+              ? `Managing ${user?.hospitalName} • Active Clinical Environment`
+              : "Standalone Session Mode • Encrypted Local Processing"}
           </p>
         </div>
 
@@ -410,7 +410,7 @@ function UnitRow({ name, status, active, onMirror, bpm }: any) {
 function FeedItem({ title, body, category }: any) {
   return (
     <div className="space-y-1">
-      <span className="text-[8px] font-black text-primary uppercase tracking-widest">{category} � {title}</span>
+      <span className="text-[8px] font-black text-primary uppercase tracking-widest">{category} • {title}</span>
       <p className="text-xs font-medium text-slate-600 dark:text-slate-400 leading-relaxed truncate">{body}</p>
     </div>
   );

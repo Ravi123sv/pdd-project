@@ -9,7 +9,7 @@ on:
 
 jobs:
   functional_audit:
-    name: Functional E2E (Selenium & Appium)
+    name: Functional Build, API & E2E Audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,15 +17,35 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          
-      - name: Install Testing Tools
+
+      - name: Install Backend & Frontend Dependencies
         run: |
-          npm install selenium-webdriver webdriverio
-          
-      - name: Run Web Audit (Selenium)
-        run: node selenium-tests/tests/login-tests.js
-        
+          npm --prefix pdd-website/backend/express-server install
+          npm --prefix pdd-website/frontend install
+          npm --prefix pdd-app/frontend install
+
+      - name: Lint & Typecheck Website & Mobile App
+        run: |
+          npm --prefix pdd-website/frontend run lint
+          npx --prefix pdd-website/frontend tsc --noEmit
+          npm --prefix pdd-app/frontend run lint
+          npx --prefix pdd-app/frontend tsc --noEmit
+
+      - name: Build Website & Mobile App Static Bundles
+        run: |
+          npm --prefix pdd-website/frontend run build
+          npm --prefix pdd-app/frontend run build
+
+      - name: Install Testing Tools & Run Local E2E Audit
+        run: |
+          npm install --no-save selenium-webdriver serve
+          PORT=5000 JWT_SECRET=ci_test_secret_2026 node pdd-website/backend/express-server/index.js &
+          npx serve -s pdd-website/frontend/out -l 3000 &
+          sleep 4
+          NEUROSIGNAL_URL=http://localhost:3000/ node selenium-tests/tests/login-tests.js
+
       - name: Upload Functional Matrices
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: functional-verification-matrices
@@ -34,21 +54,31 @@ jobs:
             appium-tests/Mobile_Clinical_Verification_Matrix.csv
 
   security_red_team:
-    name: Red-Team Security & Load Audit
+    name: Red-Team Security & Vulnerability Audit
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Static Security Scan (SAST)
-        uses: returntocorp/semgrep-action@v1
+      - name: Setup Node.js & Python
+        uses: actions/setup-node@v4
         with:
-          config: >-
-            p/security-audit
-            p/nodejs
-            
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Backend & Run Local Security Pytest
+        run: |
+          npm --prefix pdd-website/backend/express-server install
+          pip install pytest requests
+          PORT=5000 JWT_SECRET=ci_test_secret_2026 node pdd-website/backend/express-server/index.js &
+          sleep 3
+          NEUROSIGNAL_API_URL=http://localhost:5000/api pytest pdd-app/testing/vulnerability/test_security.py -v -W ignore::pytest.PytestUnknownMarkWarning
+
       - name: Upload Security Reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: institutional-security-reports
           path: |
-             Vulnerability_Test_Results/security-review.md
-             Vulnerability_Test_Results/Institutional_Load_Verification.csv
+            Vulnerability_Test_Results/security-review.md
+            Vulnerability_Test_Results/Institutional_Load_Verification.csv

@@ -10,6 +10,9 @@ router.use(authMiddleware);
 // Get all alerts for a hospital
 router.get('/:hospitalId', async (req, res) => {
   try {
+    if (req.user.hospitalId && req.user.hospitalId !== req.params.hospitalId) {
+      return res.status(403).json({ message: 'Forbidden: Cross-hospital alert access denied.' });
+    }
     const alerts = await Alert.find({ hospitalId: req.params.hospitalId })
       .sort({ timestamp: -1 })
       .limit(50);

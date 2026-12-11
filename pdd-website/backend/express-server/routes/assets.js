@@ -10,6 +10,9 @@ router.use(authMiddleware);
 // Get all assets for a hospital
 router.get('/:hospitalId', async (req, res) => {
   try {
+    if (req.user.hospitalId && req.user.hospitalId !== req.params.hospitalId) {
+      return res.status(403).json({ message: 'Forbidden: Cross-hospital asset access denied.' });
+    }
     const assets = await Asset.find({ hospitalId: req.params.hospitalId });
     res.json(assets);
   } catch (err) {

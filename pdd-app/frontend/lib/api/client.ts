@@ -2,21 +2,22 @@ import axios from 'axios';
 
 // Environment-aware API resolution
 const getApiBaseUrl = () => {
-  // 1. Explicit production override (Render)
-  if (process.env.NODE_ENV === 'production') {
-      return 'https://neurosignal-clinical-hub.onrender.com/api';
-  }
-
-  // 2. Manual environment variable override
+  // 1. Explicit environment variable override
   if (process.env.NEXT_PUBLIC_API_URL) return process.env.NEXT_PUBLIC_API_URL;
 
-  // 3. Local fallback with hostname intelligence
+  // 2. Runtime hostname intelligence (browser local dev/preview vs GitHub Pages/Capacitor)
   if (typeof window !== 'undefined') {
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    return isLocal ? 'http://localhost:5000/api' : 'https://neurosignal-clinical-hub.onrender.com/api';
+    const isCapacitor = !!(window as any).Capacitor?.isNativePlatform?.();
+    if (isLocal && !isCapacitor) {
+      return 'http://localhost:5000/api';
+    }
+    return 'https://neurosignal-clinical-hub.onrender.com/api';
   }
 
-  return 'http://localhost:5000/api';
+  return process.env.NODE_ENV === 'production'
+    ? 'https://neurosignal-clinical-hub.onrender.com/api'
+    : 'http://localhost:5000/api';
 };
 
 const API_BASE_URL = getApiBaseUrl();
@@ -61,7 +62,8 @@ apiClient.interceptors.response.use(
       // Handle Token Expiry
       if (typeof window !== 'undefined') {
         localStorage.removeItem('user_session');
-        window.location.href = '/auth/login';
+        const prefix = window.location.pathname.startsWith('/pdd-project') ? '/pdd-project' : '';
+        window.location.href = `${prefix}/auth/login`;
       }
     }
     console.error('API Error:', error.response?.data || error.message);

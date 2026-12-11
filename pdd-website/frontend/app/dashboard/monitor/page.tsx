@@ -152,7 +152,7 @@ export default function MonitorPage() {
     const fetchBaseline = async () => {
         try {
             const res = await api.sessions.getAll(user?.hospitalId || 'HOSP-DEFAULT');
-            const past = res.data.filter((s: any) => s.patientId === activePatient.id && s.waveformSnapshot?.length > 0);
+            const past = res.data.filter((s: any) => (s.patient?.patientId === activePatient.id || s.patientId === activePatient.id) && s.waveformSnapshot?.length > 0);
             if (past.length > 0) setBaselineWave(past[0].waveformSnapshot);
         } catch (e) { console.error(e); }
     };
@@ -178,6 +178,7 @@ export default function MonitorPage() {
 
       const sessionData = {
           patientId: activePatient.id,
+          patientName: activePatient.name,
           technicianEmail: user?.email,
           hospitalId: activePatient.hospitalId || user?.hospitalId || 'HOSP-DEFAULT',
           testType: activePatient.modality,
