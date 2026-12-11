@@ -123,6 +123,10 @@ export const api = {
     update: (id: string, data: any) => apiClient.put(`/sessions/${id}`, data),
   },
   payments: {
-    createCheckoutSession: (priceId: string, email: string) => apiClient.post('/payments/create-checkout-session', { priceId, email }),
+    getStatus: () => apiClient.get('/payments/status'),
+    createCheckoutSession: (priceId: string, email: string, hospitalId?: string) =>
+      apiClient.post('/payments/create-checkout-session', { priceId, email, hospitalId }),
+    contactSales: (data: { hospitalName: string; domain: string; capacity: string }) =>
+      apiClient.post('/payments/contact-sales', data),
   }
 };

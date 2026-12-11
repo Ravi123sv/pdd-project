@@ -5,13 +5,15 @@ import { ThemeProvider } from "../components/ThemeProvider";
 
 const inter = Inter({ subsets: ["latin"] });
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 export const metadata: Metadata = {
   title: "NeuroSignal Enterprise AI | Clinical Workstation",
   description: "The unified high-fidelity workstation for neurologists and cardiologists. Real-time ECG/EEG monitoring, neural logic analysis, and professional clinical archiving.",
   keywords: ["ECG", "EEG", "EMG", "Clinical Workstation", "Medical AI", "Signal Analysis", "NeuroSignal"],
-  manifest: "/manifest.json",
+  manifest: `${basePath}/manifest.json`,
   icons: {
-      icon: "https://ravi123sv.github.io/pdd-project/assets/icon/app_icon.svg"
+      icon: `${basePath}/assets/icon/app_icon.svg`
   }
 };
 

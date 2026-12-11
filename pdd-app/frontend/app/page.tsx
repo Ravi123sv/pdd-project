@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import LandingPage from "./landing/page";
 import { motion, AnimatePresence } from "framer-motion";
+import { LOGO_URL } from "../lib/utils";
 
 export default function RootPage() {
   const router = useRouter();
@@ -48,7 +49,7 @@ export default function RootPage() {
             >
               <div className="h-24 w-24 bg-primary rounded-[2.5rem] flex items-center justify-center shadow-[0_0_50px_rgba(37,99,235,0.3)]">
                 <img
-                  src="https://ravi123sv.github.io/pdd-project/assets/icon/app_icon.svg"
+                  src={LOGO_URL}
                   className="h-12 w-12"
                   alt="Logo"
                 />

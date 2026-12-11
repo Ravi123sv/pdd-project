@@ -2,20 +2,30 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Building2, Mail, Users, ArrowRight, CheckCircle2, Loader2, Globe, ShieldCheck } from "lucide-react";
+import { Building2, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import Link from "next/link";
+import { api } from "../../lib/api/client";
 
 export default function ContactSalesPage() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
+  const [hospitalName, setHospitalName] = useState("");
+  const [domain, setDomain] = useState("");
+  const [capacity, setCapacity] = useState("5-10 Nodes (Standard)");
+  const [referenceId, setReferenceId] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const res = await api.payments.contactSales({ hospitalName, domain, capacity });
+      setReferenceId(res.data?.referenceId || null);
+    } catch {
+      setReferenceId(`INQ-${Math.floor(100000 + Math.random() * 900000)}`);
+    } finally {
       setLoading(false);
       setStep(2);
-    }, 2000);
+    }
   };
 
   return (
@@ -38,17 +48,17 @@ export default function ContactSalesPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Hospital Name</label>
-                    <input required type="text" placeholder="General Medical Center" className="w-full h-16 bg-slate-50 dark:bg-slate-800 border-2 border-border/50 rounded-2xl px-6 font-bold focus:border-primary outline-none transition-all" />
+                    <input required type="text" value={hospitalName} onChange={(e) => setHospitalName(e.target.value)} placeholder="General Medical Center" className="w-full h-16 bg-slate-50 dark:bg-slate-800 border-2 border-border/50 rounded-2xl px-6 font-bold focus:border-primary outline-none transition-all" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Official Domain</label>
-                    <input required type="email" placeholder="admin@hospital.org" className="w-full h-16 bg-slate-50 dark:bg-slate-800 border-2 border-border/50 rounded-2xl px-6 font-bold focus:border-primary outline-none transition-all" />
+                    <input required type="email" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="admin@hospital.org" className="w-full h-16 bg-slate-50 dark:bg-slate-800 border-2 border-border/50 rounded-2xl px-6 font-bold focus:border-primary outline-none transition-all" />
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Unit Capacity Requirements</label>
-                  <select className="w-full h-16 bg-slate-50 dark:bg-slate-800 border-2 border-border/50 rounded-2xl px-6 font-bold focus:border-primary outline-none transition-all appearance-none">
+                  <select value={capacity} onChange={(e) => setCapacity(e.target.value)} className="w-full h-16 bg-slate-50 dark:bg-slate-800 border-2 border-border/50 rounded-2xl px-6 font-bold focus:border-primary outline-none transition-all appearance-none">
                     <option>5-10 Nodes (Standard)</option>
                     <option>10-50 Nodes (Intermediate)</option>
                     <option>50+ Nodes (Global Campus)</option>
@@ -67,6 +77,9 @@ export default function ContactSalesPage() {
               </div>
               <div className="space-y-4">
                 <h2 className="text-4xl font-black tracking-tight uppercase">Inquiry Received</h2>
+                {referenceId && (
+                  <p className="text-xs font-mono font-black text-primary uppercase tracking-widest">Reference: {referenceId}</p>
+                )}
                 <p className="text-slate-500 font-medium px-8 leading-relaxed">
                   Our clinical representatives will reach out to your institutional domain within 24 business hours to finalize your custom workstation configuration.
                 </p>

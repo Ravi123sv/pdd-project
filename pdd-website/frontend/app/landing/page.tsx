@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import ClinicalDisclaimer from "../../components/ClinicalDisclaimer";
+import { BASE_PATH, LOGO_URL } from "../../lib/utils";
 
 export default function LandingPage() {
   const router = useRouter();
@@ -36,7 +37,7 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="h-10 w-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
-              <img src="https://ravi123sv.github.io/pdd-project/assets/icon/app_icon.svg" className="h-6 w-6" alt="Logo" />
+              <img src={LOGO_URL} className="h-6 w-6" alt="Logo" />
             </div>
             <span className="text-lg font-black tracking-tighter">NEUROSIGNAL</span>
           </div>
@@ -92,7 +93,7 @@ export default function LandingPage() {
               {!isMobile && (
                   <div className="flex gap-2">
                       <a
-                        href="/pdd-project/downloads/neurosignal.apk"
+                        href={`${BASE_PATH}/downloads/neurosignal.apk`}
                         className="h-16 w-16 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-white border-2 border-border/50 rounded-2xl flex items-center justify-center hover:bg-slate-50 transition-all"
                         title="Download Android APK"
                       >
@@ -279,7 +280,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-20">
              <div className="space-y-6 md:col-span-2">
                 <div className="flex items-center space-x-3">
-                   <img src="https://ravi123sv.github.io/pdd-project/assets/icon/app_icon.svg" className="h-8 w-8" alt="Logo" />
+                   <img src={LOGO_URL} className="h-8 w-8" alt="Logo" />
                    <span className="text-xl font-black tracking-tighter">NEUROSIGNAL</span>
                 </div>
                 <p className="text-sm font-medium text-slate-500 max-w-sm leading-relaxed">

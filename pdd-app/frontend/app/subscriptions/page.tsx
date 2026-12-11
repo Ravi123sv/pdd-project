@@ -15,22 +15,33 @@ import {
   RefreshCw,
   Loader2
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { api } from "../../lib/api/client";
 import { motion } from "framer-motion";
+import Link from "next/link";
 
 export default function SubscriptionsPage() {
   const { user } = useStore();
   const [loading, setLoading] = useState<string | null>(null);
+  const [stripeConfigured, setStripeConfigured] = useState<boolean | null>(null);
+  const [billingNotice, setBillingNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.payments.getStatus()
+      .then((res) => setStripeConfigured(Boolean(res.data?.configured)))
+      .catch(() => setStripeConfigured(false));
+  }, []);
 
   const handleSubscribe = async (planId: string) => {
     setLoading(planId);
+    setBillingNotice(null);
     try {
-      const res = await api.payments.createCheckoutSession(planId, user?.email || "");
+      const res = await api.payments.createCheckoutSession(planId, user?.email || "", user?.hospitalId);
       if (res.data.url) window.location.href = res.data.url;
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      alert("Payment hub connection timeout. Please try again.");
+      const msg = e?.response?.data?.message || "Payment gateway unavailable. Please try again or contact enterprise sales.";
+      setBillingNotice(msg);
     } finally {
       setLoading(null);
     }
@@ -44,7 +55,21 @@ export default function SubscriptionsPage() {
           <p className="text-lg font-medium text-slate-500 leading-relaxed">
             Choose the neural logic tier that matches your unit&apos;s diagnostic requirements and data sovereignty needs.
           </p>
+          {stripeConfigured === false && (
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 text-[10px] font-black uppercase tracking-widest">
+              <span>Stripe Test/Live Keys Not Configured — Free Tier &amp; Enterprise Sales Active</span>
+            </div>
+          )}
         </div>
+
+        {billingNotice && (
+          <div className="max-w-3xl mx-auto p-6 rounded-3xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p className="text-xs font-bold text-amber-800 dark:text-amber-300">{billingNotice}</p>
+            <Link href="/contact-sales" className="px-5 py-2.5 bg-primary text-white rounded-xl text-[10px] font-black uppercase tracking-widest whitespace-nowrap">
+              Contact Enterprise Sales
+            </Link>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <PlanCard

@@ -24,6 +24,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { motion, AnimatePresence } from "framer-motion";
 import { api } from "../../../lib/api/client";
+import { LOGO_URL } from "../../../lib/utils";
 
 import { auth, googleProvider, sendSignInLinkToEmail, actionCodeSettings } from "../../../lib/firebase";
 import { signInWithPopup, signInWithRedirect, getRedirectResult, User as FirebaseUser } from "firebase/auth";
@@ -48,7 +49,7 @@ export default function LoginPage() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [hubStatus, setHubStatus] = useState<'checking' | 'online' | 'offline'>('checking');
 
-  const logoPath = "https://ravi123sv.github.io/pdd-project/assets/icon/app_icon.svg";
+  const logoPath = LOGO_URL;
 
   useEffect(() => {
     // 1. Session check
