@@ -9,8 +9,13 @@ const localDb = require('../db_local');
 const stripeClient = process.env.STRIPE_SECRET_KEY ? Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
 const PLAN_PRICE_MAP = {
-  price_enterprise: process.env.STRIPE_PRICE_ENTERPRISE || 'price_enterprise',
-  price_research: process.env.STRIPE_PRICE_RESEARCH || 'price_research'
+  price_enterprise: process.env.STRIPE_PRICE_ENTERPRISE || '',
+  price_research: process.env.STRIPE_PRICE_RESEARCH || ''
+};
+
+const PLAN_METADATA = {
+  price_enterprise: { name: 'NeuroSignal Enterprise 2.5', unit_amount: 14900, tier: 'enterprise' },
+  price_research: { name: 'NeuroSignal Research Node', unit_amount: 49900, tier: 'research' }
 };
 
 router.get('/status', (req, res) => {
@@ -56,24 +61,31 @@ router.post('/create-checkout-session', async (req, res) => {
     });
   }
 
-  const resolvedPriceId = PLAN_PRICE_MAP[priceId] || priceId || process.env.STRIPE_DEFAULT_PRICE_ID;
+  const envPriceId = PLAN_PRICE_MAP[priceId] || process.env.STRIPE_DEFAULT_PRICE_ID || '';
+  const planMeta = PLAN_METADATA[priceId] || { name: 'NeuroSignal Enterprise Plan', unit_amount: 14900, tier: 'enterprise' };
+  const lineItem = envPriceId && envPriceId !== 'price_enterprise' && envPriceId !== 'price_research'
+    ? { price: envPriceId, quantity: 1 }
+    : {
+        price_data: {
+          currency: 'usd',
+          product_data: { name: planMeta.name },
+          unit_amount: planMeta.unit_amount,
+          recurring: { interval: 'month' },
+        },
+        quantity: 1,
+      };
 
   try {
     const session = await stripeClient.checkout.sessions.create({
       payment_method_types: ['card'],
-      line_items: [
-        {
-          price: resolvedPriceId,
-          quantity: 1,
-        },
-      ],
+      line_items: [lineItem],
       mode: 'subscription',
-      success_url: `${origin}${basePath}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${origin}${basePath}/checkout/success?session_id={CHECKOUT_SESSION_ID}&plan=${planMeta.tier}`,
       cancel_url: `${origin}${basePath}/checkout/cancel`,
       customer_email: email || undefined,
     });
 
-    res.json({ id: session.id, url: session.url });
+    res.json({ id: session.id, url: session.url, tier: planMeta.tier });
   } catch (err) {
     console.error('[STRIPE] Session Creation Error:', err);
     res.status(500).json({ message: err.message });

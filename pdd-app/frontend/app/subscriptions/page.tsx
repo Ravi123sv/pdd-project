@@ -102,7 +102,7 @@ export default function SubscriptionsPage() {
             ]}
             icon={BrainCircuit}
             highlight
-            loading={loading === 'enterprise'}
+            loading={loading === 'price_enterprise'}
             onSelect={() => handleSubscribe('price_enterprise')}
             active={(user as any)?.subscriptionTier === 'enterprise'}
           />
@@ -119,7 +119,7 @@ export default function SubscriptionsPage() {
               "24/7 Technical Response"
             ]}
             icon={Zap}
-            loading={loading === 'research'}
+            loading={loading === 'price_research'}
             onSelect={() => handleSubscribe('price_research')}
             active={(user as any)?.subscriptionTier === 'research'}
           />
