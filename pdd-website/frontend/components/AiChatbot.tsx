@@ -80,7 +80,7 @@ export default function AiChatbot() {
             initial={{ opacity: 0, y: 20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="mb-6 w-[400px] h-[600px] bg-white dark:bg-slate-900 rounded-[3rem] shadow-3xl border-2 border-primary/10 overflow-hidden flex flex-col"
+            className="mb-6 w-[calc(100vw-2rem)] sm:w-[400px] h-[540px] max-h-[75vh] bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl border-2 border-primary/20 overflow-hidden flex flex-col"
           >
             {/* Header */}
             <div className="p-6 bg-primary text-white flex items-center justify-between shadow-lg">
@@ -113,7 +113,7 @@ export default function AiChatbot() {
                    <div className={`max-w-[85%] p-5 rounded-[2rem] text-xs font-medium leading-relaxed shadow-sm ${
                       m.role === 'user'
                         ? 'bg-primary text-white rounded-tr-none'
-                        : 'bg-white dark:bg-slate-800 text-foreground rounded-tl-none border border-border/50'
+                        : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-tl-none border border-border/70'
                    }`}>
                       {m.content}
                    </div>
@@ -144,7 +144,7 @@ export default function AiChatbot() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Query clinical protocols..."
-                className="flex-1 h-12 bg-slate-100 dark:bg-slate-800 border-none rounded-2xl px-6 text-xs font-bold outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                className="flex-1 h-12 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 border border-border/50 rounded-2xl px-6 text-xs font-bold outline-none focus:ring-2 focus:ring-primary/20 transition-all"
               />
               <button type="submit" className="h-12 w-12 bg-primary text-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all">
                 <Send className="h-5 w-5" />

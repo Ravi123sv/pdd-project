@@ -32,6 +32,8 @@ export default function AdmissionPage() {
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
   const [modality, setModality] = useState("ECG");
+  const [selectedInterface, setSelectedInterface] = useState<'bluetooth' | 'simulator'>('simulator');
+  const [sensorStatus, setSensorStatus] = useState<string | null>(null);
   const [isHospitalConnected, setIsHospitalConnected] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -221,15 +223,38 @@ export default function AdmissionPage() {
                    title="Clinical Sensors"
                    sub="Link wireless units (WebBT)."
                    icon={Smartphone}
-                   active={false}
+                   active={selectedInterface === 'bluetooth'}
+                   onClick={async () => {
+                     setSelectedInterface('bluetooth');
+                     const nav = navigator as any;
+                     if (nav?.bluetooth?.requestDevice) {
+                       try {
+                         const dev = await nav.bluetooth.requestDevice({ acceptAllDevices: true });
+                         setSensorStatus(`Connected: ${dev?.name || 'Wireless Telemetry Unit'}`);
+                       } catch {
+                         setSensorStatus("Wireless pairing skipped — armed with Simulator fallback.");
+                         setSelectedInterface('simulator');
+                       }
+                     } else {
+                       setSensorStatus("WebBluetooth unavailable in this browser — using Simulator link.");
+                       setSelectedInterface('simulator');
+                     }
+                   }}
                  />
                  <InterfaceTile
                    title="Simulator"
                    sub="Internal mock telemetry link."
                    icon={Cpu}
-                   active={true}
+                   active={selectedInterface === 'simulator'}
+                   onClick={() => {
+                     setSelectedInterface('simulator');
+                     setSensorStatus("Internal clinical simulator armed.");
+                   }}
                  />
               </div>
+              {sensorStatus && (
+                <p className="text-[10px] font-bold text-primary leading-relaxed">{sensorStatus}</p>
+              )}
            </section>
 
            <div className="p-6 bg-[#0F172A] rounded-3xl border border-white/5 space-y-4">
@@ -247,13 +272,17 @@ export default function AdmissionPage() {
   );
 }
 
-function InterfaceTile({ title, sub, icon: Icon, active }: any) {
+function InterfaceTile({ title, sub, icon: Icon, active, onClick }: any) {
   return (
-    <div className={cn(
-      "p-4 rounded-2xl border-2 transition-all flex items-center space-x-4",
-      active ? "bg-primary/5 border-primary shadow-lg shadow-primary/5" : "border-border/50 opacity-60"
-    )}>
-       <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center", active ? "bg-primary text-white" : "bg-slate-100 text-slate-400")}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "w-full text-left p-4 rounded-2xl border-2 transition-all flex items-center space-x-4 cursor-pointer",
+        active ? "bg-primary/5 border-primary shadow-lg shadow-primary/5" : "border-border/50 opacity-70 hover:opacity-100 hover:border-primary/40"
+      )}
+    >
+       <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center", active ? "bg-primary text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-400")}>
           <Icon className="h-5 w-5" />
        </div>
        <div>
@@ -261,6 +290,6 @@ function InterfaceTile({ title, sub, icon: Icon, active }: any) {
           <p className="text-[10px] font-medium text-slate-500">{sub}</p>
        </div>
        {active && <CheckCircle2 className="h-4 w-4 text-primary ml-auto" />}
-    </div>
+    </button>
   );
 }

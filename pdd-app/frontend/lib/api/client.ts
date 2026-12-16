@@ -58,9 +58,14 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Handle Token Expiry
-      if (typeof window !== 'undefined') {
+    if (error.response?.status === 401 && typeof window !== 'undefined') {
+      // Only force re-login when an authenticated JWT session existed and expired
+      let hasToken = false;
+      try {
+        const raw = localStorage.getItem('user_session');
+        hasToken = Boolean(raw && JSON.parse(raw)?.token);
+      } catch {}
+      if (hasToken) {
         localStorage.removeItem('user_session');
         const prefix = window.location.pathname.startsWith('/pdd-project') ? '/pdd-project' : '';
         window.location.href = `${prefix}/auth/login`;

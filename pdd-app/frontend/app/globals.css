@@ -3,18 +3,74 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 255, 255, 255;
-  --background-start-rgb: 10, 15, 30;
-  --background-end-rgb: 5, 8, 16;
+  --background: 248 250 252;
+  --foreground: 15 23 42;
+  --border: 226 232 240;
+  --card: 255 255 255;
+}
+
+.dark {
+  --background: 15 23 42;
+  --foreground: 248 250 252;
+  --border: 51 65 85;
+  --card: 30 41 59;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+  background-color: rgb(var(--background));
+  color: rgb(var(--foreground));
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .glass-card {
+    @apply rounded-[2rem] border border-border/70 bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl shadow-lg shadow-slate-200/60 dark:shadow-2xl dark:shadow-black/30 transition-colors;
+  }
+
+  .neuro-input {
+    @apply w-full h-12 rounded-2xl border border-border bg-slate-50 dark:bg-slate-800/80 px-4 text-sm font-semibold text-foreground placeholder:text-slate-400 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all;
+  }
+
+  .neuro-button {
+    @apply h-12 px-6 rounded-2xl font-black uppercase tracking-widest inline-flex items-center justify-center gap-2 transition-all hover:opacity-95 active:scale-95 shadow-lg disabled:opacity-50;
+  }
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  .safe-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .safe-sidebar {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
 }

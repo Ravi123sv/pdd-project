@@ -5,6 +5,7 @@ import { useStore } from "./store/useStore";
 const translations: any = {
   en: {
     dashboard: "Dashboard",
+    notifications: "Notifications",
     monitor: "Signal Monitor",
     patients: "Patient Registry",
     archive: "Clinical Archive",
@@ -36,6 +37,7 @@ const translations: any = {
   },
   es: {
     dashboard: "Panel",
+    notifications: "Notificaciones",
     monitor: "Monitor de Señal",
     patients: "Registro de Pacientes",
     archive: "Archivo Clínico",

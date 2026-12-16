@@ -1,4 +1,4 @@
-﻿/** @type {import('tailwindcss').Config} */
+/** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
@@ -13,8 +13,10 @@ module.exports = {
         secondary: "#10B981",
         warning: "#F59E0B",
         error: "#E11D48",
-        background: "#F8FAFC",
-        foreground: "#0F172A",
+        background: "rgb(var(--background) / <alpha-value>)",
+        foreground: "rgb(var(--foreground) / <alpha-value>)",
+        border: "rgb(var(--border) / <alpha-value>)",
+        card: "rgb(var(--card) / <alpha-value>)",
       },
       animation: {
         'spin-slow': 'spin 3s linear infinite',
