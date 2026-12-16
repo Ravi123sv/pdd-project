@@ -5,7 +5,12 @@ const config: CapacitorConfig = {
   appName: 'NeuroSignal',
   webDir: 'out',
   server: {
-    androidScheme: 'https'
+    androidScheme: 'https',
+    allowNavigation: [
+      'neurosignal-clinical-hub.onrender.com',
+      'neuroai-9d460.firebaseapp.com',
+      'checkout.stripe.com'
+    ]
   }
 };
 

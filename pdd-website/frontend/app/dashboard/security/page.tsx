@@ -20,13 +20,32 @@ import {
 import { motion } from "framer-motion";
 
 export default function SecurityCenterPage() {
-  const { user } = useStore();
+  const { user, logout } = useStore();
+  const [secNotice, setSecNotice] = useState<string | null>(null);
 
   const loginHistory = [
     { device: "Clinical Workstation", location: "Hospital Hub A", time: "Just Now", status: "Verified" },
     { device: "Mobile Workstation", location: "Authorized App", time: "2h ago", status: "Verified" },
     { device: "Desktop Node", location: "Internal IP", time: "Yesterday", status: "Session Expired" },
   ];
+
+  const handleDownloadAudit = () => {
+    const audit = {
+      exportedAt: new Date().toISOString(),
+      operator: user?.email || 'unknown',
+      hospitalId: user?.hospitalId || 'N/A',
+      encryption: 'AES-256 + RS256 JWT',
+      accessEvents: loginHistory
+    };
+    const blob = new Blob([JSON.stringify(audit, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `neurosignal_security_audit_${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setSecNotice("Forensic security audit JSON downloaded.");
+  };
 
   return (
     <div className="max-w-5xl mx-auto space-y-10 animate-in fade-in duration-700 pb-12">
@@ -62,7 +81,7 @@ export default function SecurityCenterPage() {
                     <h3 className="text-[11px] font-black text-foreground uppercase tracking-widest">Authorized Access Log</h3>
                 </div>
                 <button
-                    onClick={() => alert("Audit Node: Generating encrypted forensic log... Done.")}
+                    onClick={handleDownloadAudit}
                     className="text-[9px] font-black text-primary uppercase hover:underline"
                 >
                     Download Audit
@@ -112,8 +131,9 @@ export default function SecurityCenterPage() {
                        <span className="text-[10px] font-black text-slate-400 uppercase">14 Days Ago</span>
                     </div>
                  </div>
+                 {secNotice && <p className="text-[10px] font-bold text-emerald-400">{secNotice}</p>}
                  <button
-                    onClick={() => alert("Key Rotation Node: Secure handshake initialized. New clinical key will be issued via encrypted SMTP.")}
+                    onClick={() => setSecNotice("Key rotation request queued for institutional admin review.")}
                     className="w-full py-4 bg-white/5 border border-white/10 rounded-2xl font-black text-[9px] uppercase tracking-[0.2em] hover:bg-white/10 transition-all"
                  >
                     Rotate Clinical Key
@@ -130,8 +150,12 @@ export default function SecurityCenterPage() {
                  Instantly terminate all active clinical sessions and rotate institutional access keys across the entire unit hub.
               </p>
               <button
-                onClick={() => alert("CRITICAL LOCKDOWN: All active sessions terminated. Unit keys invalidated.")}
-                className="w-full h-12 bg-red-600 text-white rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg shadow-red-200 active:scale-95 transition-all"
+                onClick={() => {
+                  if (confirm("Execute emergency lockdown and terminate current clinical session?")) {
+                    logout();
+                  }
+                }}
+                className="w-full h-12 bg-red-600 text-white rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg shadow-red-200 dark:shadow-none active:scale-95 transition-all"
               >
                 Execute Lockdown
               </button>

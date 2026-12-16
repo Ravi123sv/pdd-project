@@ -59,25 +59,25 @@ export default function LandingPage() {
       </nav>
 
       {/* Hero Section - The "Value" Section */}
-      <section className="pt-48 pb-32 px-6 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+      <section className="pt-28 md:pt-44 pb-16 md:pb-32 px-4 sm:px-6 relative overflow-hidden">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-10 relative z-10"
+            className="space-y-8 sm:space-y-10 relative z-10"
           >
             <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               <Activity className="h-3 w-3 animate-pulse" />
               <span className="text-[10px] font-black uppercase tracking-[0.2em]">Clinical-Grade Precision</span>
             </div>
 
-            <div className="space-y-6">
-                <h1 className="text-6xl lg:text-8xl font-black tracking-tighter leading-[0.9] text-slate-900 dark:text-white">
+            <div className="space-y-4 sm:space-y-6">
+                <h1 className="text-4xl sm:text-6xl lg:text-8xl font-black tracking-tighter leading-[0.95] text-slate-900 dark:text-white">
                   Monitor <br />
                   <span className="text-primary">Vital Signals</span> <br />
                   in Real-Time.
                 </h1>
-                <p className="text-xl text-slate-500 dark:text-slate-400 font-medium max-w-lg leading-relaxed">
+                <p className="text-base sm:text-xl text-slate-500 dark:text-slate-400 font-medium max-w-lg leading-relaxed">
                   The unified workstation for neurologists and cardiologists. Capture, analyze, and store high-fidelity waveforms with AI-assisted diagnostics.
                 </p>
             </div>
@@ -161,7 +161,7 @@ export default function LandingPage() {
                 </div>
             </div>
             {/* Context Badge */}
-            <div className="absolute -bottom-6 -right-6 bg-white dark:bg-slate-800 p-6 rounded-[2rem] shadow-2xl border border-border/50 max-w-[240px]">
+            <div className="mt-6 lg:mt-0 lg:absolute lg:-bottom-6 lg:-right-6 bg-white dark:bg-slate-800 p-5 sm:p-6 rounded-[2rem] shadow-2xl border border-border/50 lg:max-w-[240px]">
                 <div className="flex items-center space-x-3 mb-3">
                     <div className="h-8 w-8 bg-emerald-100 rounded-lg flex items-center justify-center text-emerald-600">
                         <ShieldCheck className="h-5 w-5" />
@@ -248,25 +248,25 @@ export default function LandingPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-40 px-6">
-        <div className="max-w-4xl mx-auto bg-primary rounded-[4rem] p-16 lg:p-24 text-center space-y-10 shadow-3xl shadow-primary/30 relative overflow-hidden">
+      <section className="py-20 sm:py-32 px-4 sm:px-6">
+        <div className="max-w-4xl mx-auto bg-primary rounded-[2.5rem] sm:rounded-[4rem] p-8 sm:p-16 lg:p-24 text-center space-y-8 sm:space-y-10 shadow-2xl shadow-primary/30 relative overflow-hidden">
            <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(#fff 2px, transparent 2px)', backgroundSize: '32px 32px' }} />
-           <div className="relative z-10 space-y-6">
-              <h2 className="text-5xl lg:text-7xl font-black text-white tracking-tighter">Ready to Begin?</h2>
-              <p className="text-white/70 text-lg font-medium max-w-lg mx-auto leading-relaxed">
+           <div className="relative z-10 space-y-4 sm:space-y-6">
+              <h2 className="text-3xl sm:text-5xl lg:text-7xl font-black text-white tracking-tighter">Ready to Begin?</h2>
+              <p className="text-white/80 text-sm sm:text-lg font-medium max-w-lg mx-auto leading-relaxed">
                 Join the network of medical professionals using NeuroSignal for next-generation clinical monitoring.
               </p>
            </div>
-           <div className="relative z-10 flex flex-col sm:flex-row justify-center gap-6">
+           <div className="relative z-10 flex flex-col sm:flex-row justify-center gap-4 sm:gap-6">
               <button
                 onClick={() => router.push("/auth/login")}
-                className="h-20 px-12 bg-white text-primary rounded-3xl font-black text-sm uppercase tracking-[0.3em] hover:scale-105 transition-all shadow-2xl"
+                className="h-14 sm:h-20 px-8 sm:px-12 bg-white text-primary rounded-2xl sm:rounded-3xl font-black text-xs sm:text-sm uppercase tracking-[0.25em] hover:scale-105 transition-all shadow-2xl"
               >
                 Launch Workstation
               </button>
               <button
                 onClick={() => router.push("/verify-hospital")}
-                className="h-20 px-12 bg-primary-dark/20 text-white border-2 border-white/20 rounded-3xl font-black text-sm uppercase tracking-[0.3em] hover:bg-white/10 transition-all"
+                className="h-14 sm:h-20 px-8 sm:px-12 bg-white/10 text-white border-2 border-white/25 rounded-2xl sm:rounded-3xl font-black text-xs sm:text-sm uppercase tracking-[0.25em] hover:bg-white/20 transition-all"
               >
                 Register Hospital
               </button>

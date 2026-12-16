@@ -9,6 +9,9 @@ export default function InstallPrompt() {
   const [showPrompt, setShowPrompt] = useState(false);
 
   useEffect(() => {
+    // Do not show browser PWA install banner inside the native Android/Capacitor APK
+    if ((window as any).Capacitor?.isNativePlatform?.()) return;
+
     const handler = (e: any) => {
       e.preventDefault();
       setDeferredPrompt(e);

@@ -115,38 +115,38 @@ export default function DashboardPage() {
           isHospital ? 'bg-[#2563EB]' : 'bg-[#3B82F6]'
         }`}
       >
-        <div className="relative z-10">
-          <div className="flex items-center space-x-3 mb-6">
-            <span className="text-[10px] font-black text-white/60 uppercase tracking-[0.2em]">
-              {isHospital ? "INSTITUTIONAL HUB" : "CLINICAL WORKSTATION"}
-            </span>
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <div className="flex items-center space-x-3 mb-4 sm:mb-6">
+              <span className="text-[10px] font-black text-white/60 uppercase tracking-[0.2em]">
+                {isHospital ? "INSTITUTIONAL HUB" : "CLINICAL WORKSTATION"}
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white mb-2 sm:mb-3">
+              Welcome, {user?.name}
+            </h1>
+            <p className="text-sm sm:text-base text-white/80 font-medium max-w-lg">
+              {isHospital
+                ? `Managing ${user?.hospitalName} • Active Clinical Environment`
+                : "Standalone Session Mode • Encrypted Local Processing"}
+            </p>
           </div>
 
-          <h1 className="text-3xl lg:text-4xl font-black text-white mb-3">
-            Welcome, {user?.name}
-          </h1>
-          <p className="text-white/70 font-medium max-w-lg">
-            {isHospital
-              ? `Managing ${user?.hospitalName} • Active Clinical Environment`
-              : "Standalone Session Mode • Encrypted Local Processing"}
-          </p>
+          <button
+            onClick={() => router.push("/dashboard/admission")}
+            className="bg-white text-primary px-6 sm:px-8 py-4 rounded-2xl font-black text-xs sm:text-sm shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center justify-center space-x-3 w-full md:w-auto shrink-0"
+          >
+            <Play className="h-5 w-5 fill-primary" />
+            <span>INITIALIZE ACQUISITION</span>
+          </button>
         </div>
 
-        <div className="absolute top-1/2 right-12 -translate-y-1/2 hidden md:block">
-           <button
-             onClick={() => router.push("/dashboard/admission")}
-             className="bg-white text-primary px-8 py-4 rounded-2xl font-black shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center space-x-3"
-           >
-             <Play className="h-5 w-5 fill-primary" />
-             <span>INITIALIZE ACQUISITION</span>
-           </button>
-        </div>
-
-        <div className="absolute -bottom-10 -right-10 w-64 h-64 bg-white/10 rounded-full blur-3xl" />
+        <div className="absolute -bottom-10 -right-10 w-64 h-64 bg-white/10 rounded-full blur-3xl pointer-events-none" />
       </motion.div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <StatCard label="SESSIONS" value={loading ? "..." : stats.sessions.toString()} icon={Activity} color="text-accent" />
         {isHospital ? (
             <StatCard label="TEAM" value={loading ? "..." : stats.team.toString()} icon={Users} color="text-primary" />
@@ -158,7 +158,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Cloud Connectivity Status (Production Bridge) */}
-      <div className="flex items-center gap-4 px-8 py-4 bg-slate-100 dark:bg-slate-900/50 rounded-2xl border border-border/50">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-4 px-4 sm:px-8 py-4 bg-slate-100 dark:bg-slate-900/50 rounded-2xl border border-border/50">
           <div className="flex items-center gap-2">
               <Globe className="h-4 w-4 text-primary" />
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Cloud Backbone:</span>

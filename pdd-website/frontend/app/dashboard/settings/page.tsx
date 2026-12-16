@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useStore } from "../../../lib/store/useStore";
+import { api } from "../../../lib/api/client";
 import {
   Settings,
   Shield,
@@ -21,17 +22,42 @@ import {
 import { motion } from "framer-motion";
 
 export default function SettingsPage() {
-  const { settings, setSettings, user } = useStore();
+  const { settings, setSettings, setNetworkStatus, latencyMs } = useStore();
   const [loading, setLoading] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [backendUrl, setBackendUrl] = useState(settings.backendUrl);
+  const [measuredLatency, setMeasuredLatency] = useState<number | null>(latencyMs || null);
+
+  const testHandshake = async () => {
+    setTesting(true);
+    const start = performance.now();
+    try {
+      const res = await api.system.health();
+      const ms = Math.max(1, Math.round(performance.now() - start));
+      setMeasuredLatency(ms);
+      setNetworkStatus('Connected', ms);
+      setStatusMessage(`Hub online (${ms}ms) • Storage: ${res.data?.dbMode || res.data?.db || 'Active'}`);
+    } catch {
+      setNetworkStatus('Offline', 0);
+      setStatusMessage("Hub unreachable — local offline encryption & sync vault active.");
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  useEffect(() => {
+    testHandshake();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setSettings({ backendUrl });
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await testHandshake();
     setLoading(false);
-    alert("System settings synchronized.");
+    setStatusMessage((prev) => prev || "System settings synchronized.");
   };
 
   return (
@@ -55,11 +81,12 @@ export default function SettingsPage() {
                     <Globe className="h-4 w-4 text-primary" /> Hub Connectivity
                 </h3>
                 <button
-                    onClick={() => alert("Handshake Node: Institutional Hub connection verified at 42ms latency.")}
+                    onClick={testHandshake}
+                    disabled={testing}
                     type="button"
-                    className="text-[9px] font-black text-primary uppercase hover:underline flex items-center gap-2"
+                    className="text-[9px] font-black text-primary uppercase hover:underline flex items-center gap-2 disabled:opacity-50"
                 >
-                    <RefreshCw className="h-3 w-3" /> Test Handshake
+                    <RefreshCw className={`h-3 w-3 ${testing ? 'animate-spin' : ''}`} /> {testing ? 'Checking...' : 'Test Handshake'}
                 </button>
              </div>
 
@@ -74,6 +101,12 @@ export default function SettingsPage() {
                    />
                    <p className="text-[9px] font-medium text-slate-400 mt-1 italic">Internal endpoint for medical telemetry synchronization.</p>
                 </div>
+
+                {statusMessage && (
+                    <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20 text-[11px] font-bold text-primary">
+                        {statusMessage}
+                    </div>
+                )}
 
                 <div className="flex items-center justify-between p-6 bg-slate-50 dark:bg-slate-800/50 rounded-2xl border border-border/50">
                     <div>
@@ -133,7 +166,7 @@ export default function SettingsPage() {
                  <div className="space-y-4">
                     <StatItem label="Cache Size" value="2.4 MB" />
                     <StatItem label="Sync Status" value="100% Correct" />
-                    <StatItem label="Hub Latency" value="42ms" />
+                    <StatItem label="Hub Latency" value={measuredLatency ? `${measuredLatency}ms` : "Probing"} />
                  </div>
               </div>
            </div>

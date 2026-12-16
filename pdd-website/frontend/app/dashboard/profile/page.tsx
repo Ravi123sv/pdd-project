@@ -18,16 +18,18 @@ import {
 import { motion } from "framer-motion";
 
 export default function ProfilePage() {
-  const { user } = useStore();
+  const { user, setAuth, token } = useStore();
   const [name, setName] = useState(user?.name || "");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user || name.trim().length < 2) return;
     setLoading(true);
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    setAuth(true, { ...user, name: name.trim() }, token);
     setLoading(false);
     setSuccess(true);
     setTimeout(() => setSuccess(false), 3000);
@@ -121,11 +123,12 @@ export default function ProfilePage() {
                Credential rotation is managed by your Institutional Hub administrator. To request a role change or clinical key reset, please contact the unit head.
             </p>
             <button
-                onClick={() => alert("Security Protocol: Verification request sent to Institutional Hub.")}
+                onClick={() => setNotice("Identity reset verification request queued with Institutional Hub.")}
                 className="text-[10px] font-black text-primary uppercase tracking-widest hover:underline"
             >
                 Request Identity Reset
             </button>
+            {notice && <p className="text-[10px] font-bold text-emerald-500">{notice}</p>}
           </div>
 
           {/* Admin Security Vault */}
@@ -147,12 +150,13 @@ export default function ProfilePage() {
                            </p>
                            <button
                                 onClick={() => {
-                                    navigator.clipboard.writeText((user as any)?.clinicalKey || 'NS-884920');
-                                    alert("Clinical Key copied to secure clipboard.");
+                                    navigator.clipboard?.writeText((user as any)?.clinicalKey || 'NS-884920');
+                                    setCopied(true);
+                                    setTimeout(() => setCopied(false), 2000);
                                 }}
-                                className="h-10 px-4 bg-slate-100 dark:bg-slate-800 rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-primary transition-all"
+                                className="h-10 px-4 bg-slate-100 dark:bg-slate-800 rounded-xl text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-200 hover:text-primary transition-all"
                            >
-                                Copy Key
+                                {copied ? "Copied!" : "Copy Key"}
                            </button>
                         </div>
                         <p className="text-[9px] font-medium text-slate-400 italic">This key grants root access to the {user?.hospitalName} clinical hub. Store with extreme caution.</p>

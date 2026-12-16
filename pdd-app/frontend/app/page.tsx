@@ -15,20 +15,23 @@ export default function RootPage() {
   useEffect(() => {
     // Pre-warm cloud hub in background so Render is ready before login
     api.system.health().catch(() => {});
-    // Detect if running in standalone mode (installed app)
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+    // Detect if running in native Capacitor container or installed standalone PWA
+    const isCapacitorNative = !!(window as any).Capacitor?.isNativePlatform?.();
+    const isStandalone = isCapacitorNative
+                       || window.matchMedia('(display-mode: standalone)').matches
                        || (window.navigator as any).standalone
                        || document.referrer.includes('android-app://');
 
     setIsAppMode(isStandalone);
 
-    // Initial Splash Timer
+    // Faster launch inside native Android/desktop app container
     const timer = setTimeout(() => {
       setIsLoading(false);
       if (isStandalone) {
-        router.push("/onboarding");
+        const hasSession = !!localStorage.getItem("user_session");
+        router.push(hasSession ? "/dashboard" : "/auth/login");
       }
-    }, 2500);
+    }, isCapacitorNative ? 900 : 1800);
 
     return () => clearTimeout(timer);
   }, [router]);

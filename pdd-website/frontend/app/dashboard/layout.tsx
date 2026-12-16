@@ -8,7 +8,7 @@ import Header from "../../components/Header";
 import AiChatbot from "../../components/AiChatbot";
 import InstallPrompt from "../../components/InstallPrompt";
 import ClinicalDisclaimer from "../../components/ClinicalDisclaimer";
-import { Menu, X, LayoutDashboard, Activity, Users, Settings2 } from "lucide-react";
+import { Menu, X, LayoutDashboard, Activity, UserPlus, FolderArchive, Settings2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -113,28 +113,29 @@ export default function DashboardLayout({
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              className="md:hidden fixed top-0 left-0 bottom-0 w-[85%] bg-white dark:bg-slate-900 z-[80] shadow-2xl p-8 safe-sidebar"
+              className="md:hidden fixed top-0 left-0 bottom-0 w-[85%] max-w-[320px] bg-white dark:bg-slate-900 z-[80] shadow-2xl p-6 safe-sidebar"
             >
-               <Sidebar isCollapsed={false} setCollapsed={() => {}} />
+               <Sidebar isCollapsed={false} setCollapsed={() => {}} onNavigate={() => setIsMobileMenuOpen(false)} />
             </motion.div>
           </>
         )}
       </AnimatePresence>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pt-16 md:pt-0">
+      <div className="flex-1 flex flex-col min-w-0 pt-16 md:pt-0 overflow-x-hidden">
         <Header />
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 scroll-smooth">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 md:p-8 scroll-smooth">
           {children}
           <ClinicalDisclaimer />
         </main>
 
         {/* Mobile Quick Action Bar (Bottom) */}
-        <div className="md:hidden h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-t border-border flex items-center justify-around px-4">
-           <MobileNavLink href="/dashboard" icon={LayoutDashboard} active={pathname === '/dashboard'} />
-           <MobileNavLink href="/dashboard/monitor" icon={Activity} active={pathname === '/dashboard/monitor'} />
-           <MobileNavLink href="/dashboard/team" icon={Users} active={pathname === '/dashboard/team'} />
-           <MobileNavLink href="/dashboard/settings" icon={Settings2} active={pathname === '/dashboard/settings'} />
+        <div className="md:hidden h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-border flex items-center justify-around px-2 shrink-0">
+           <MobileNavLink href="/dashboard" icon={LayoutDashboard} label="Home" active={pathname === '/dashboard' || pathname === '/dashboard/'} />
+           <MobileNavLink href="/dashboard/admission" icon={UserPlus} label="Admit" active={pathname?.startsWith('/dashboard/admission')} />
+           <MobileNavLink href="/dashboard/monitor" icon={Activity} label="Monitor" active={pathname?.startsWith('/dashboard/monitor')} />
+           <MobileNavLink href="/dashboard/archive" icon={FolderArchive} label="Archive" active={pathname?.startsWith('/dashboard/archive')} />
+           <MobileNavLink href="/dashboard/settings" icon={Settings2} label="Settings" active={pathname?.startsWith('/dashboard/settings')} />
         </div>
       </div>
 
@@ -144,10 +145,11 @@ export default function DashboardLayout({
   );
 }
 
-function MobileNavLink({ href, icon: Icon, active }: any) {
+function MobileNavLink({ href, icon: Icon, label, active }: any) {
     return (
-        <Link href={href} className={`p-3 rounded-2xl transition-all ${active ? 'bg-primary text-white shadow-lg shadow-primary/20 scale-110' : 'text-slate-400'}`}>
-            <Icon className="h-5 w-5" />
+        <Link href={href} aria-label={label} className={`flex flex-col items-center justify-center px-3 py-1.5 rounded-2xl transition-all ${active ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-slate-400'}`}>
+            <Icon className="h-4 w-4" />
+            <span className="text-[8px] font-black uppercase tracking-wider mt-0.5">{label}</span>
         </Link>
     );
 }

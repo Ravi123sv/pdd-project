@@ -85,7 +85,11 @@ export default function Header() {
         )}
       </AnimatePresence>
 
-      <div className="h-20 border-b border-border/50 bg-white/80 dark:bg-[#0F172A]/80 backdrop-blur-xl px-8 flex items-center justify-between">
+      <div className="h-16 md:h-20 border-b border-border/50 bg-white/80 dark:bg-[#0F172A]/80 backdrop-blur-xl px-4 md:px-8 flex items-center justify-between gap-3">
+        <div className="flex md:hidden items-center gap-2 px-3 py-1.5 bg-emerald-500/10 rounded-xl border border-emerald-500/20">
+            <div className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse" />
+            <span className="text-[9px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Hub Ready</span>
+        </div>
         <div className="hidden md:flex items-center flex-1 max-w-xl relative group">
           <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-primary transition-colors" />

@@ -32,6 +32,7 @@ function cn(...inputs: ClassValue[]) {
 interface SidebarProps {
   isCollapsed: boolean;
   setCollapsed: (v: boolean) => void;
+  onNavigate?: () => void;
 }
 
 interface NavItem {
@@ -43,7 +44,7 @@ interface NavItem {
   userTypes?: ('hospital' | 'individual')[];
 }
 
-export default function Sidebar({ isCollapsed, setCollapsed }: SidebarProps) {
+export default function Sidebar({ isCollapsed, setCollapsed, onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout, language, setLanguage } = useStore();
   const { t } = useTranslation();
@@ -138,6 +139,7 @@ export default function Sidebar({ isCollapsed, setCollapsed }: SidebarProps) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => onNavigate?.()}
                     title={isCollapsed ? item.label : ""}
                     className={className}
                   >

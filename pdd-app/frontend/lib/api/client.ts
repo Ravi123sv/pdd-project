@@ -68,7 +68,7 @@ apiClient.interceptors.response.use(
       if (hasToken) {
         localStorage.removeItem('user_session');
         const prefix = window.location.pathname.startsWith('/pdd-project') ? '/pdd-project' : '';
-        window.location.href = `${prefix}/auth/login`;
+        window.location.href = `${prefix}/auth/login/`;
       }
     }
     console.error('API Error:', error.response?.data || error.message);
