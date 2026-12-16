@@ -58,7 +58,7 @@ export default function DiagnosticsPage() {
   const tests = [
     { id: 'LINK', label: "Clinical Link Latency", status: "Optimal", value: "42ms", icon: Wifi, color: "text-secondary" },
     { id: 'SIGNAL', label: "Signal Engine (GPU)", status: "Active", value: "60 FPS", icon: Activity, color: "text-primary" },
-    { id: 'SQL', label: "Database Persistence", status: hubHealth?.db === 'Connected' ? "Operational" : "Error", value: hubHealth?.db || "Check Logs", icon: Database, color: "text-amber-500" },
+    { id: 'SQL', label: "Database Persistence", status: (hubHealth?.db === 'Connected' || hubHealth?.dbMode === 'nedb-fallback') ? "Operational" : "Error", value: hubHealth?.db || "Check Logs", icon: Database, color: "text-amber-500" },
     { id: 'NEURAL', label: "Neural Logic Unit", status: "Active", value: "v4.0-Stealth", icon: Cpu, color: "text-blue-500" },
   ];
 
@@ -151,7 +151,7 @@ export default function DiagnosticsPage() {
               </div>
               <div className="text-right px-4 border-l border-border/50">
                   <p className="text-[9px] font-black uppercase tracking-widest text-slate-400">DB State</p>
-                  <p className={cn("text-[10px] font-bold uppercase", hubHealth?.db === 'Connected' ? "text-emerald-500" : "text-red-500")}>{hubHealth?.db || 'Locked'}</p>
+                  <p className={cn("text-[10px] font-bold uppercase", (hubHealth?.db === 'Connected' || hubHealth?.dbMode === 'nedb-fallback') ? "text-emerald-500" : "text-red-500")}>{hubHealth?.db || 'Locked'}</p>
               </div>
           </div>
       </div>

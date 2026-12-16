@@ -43,10 +43,10 @@ export default function InstallPrompt() {
     <AnimatePresence>
       {showPrompt && (
         <motion.div
-          initial={{ opacity: 0, y: -20, x: 20 }}
+          initial={{ opacity: 0, y: 20, x: -20 }}
           animate={{ opacity: 1, y: 0, x: 0 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="fixed top-24 right-6 z-[100] max-w-[280px] w-full"
+          className="fixed bottom-6 left-6 z-[90] max-w-[280px] w-full"
         >
           <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border-2 border-primary/20 p-6 relative overflow-hidden group">
             <div className="absolute top-0 left-0 w-full h-1 bg-slate-100 dark:bg-slate-800">

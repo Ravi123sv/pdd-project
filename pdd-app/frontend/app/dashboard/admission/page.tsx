@@ -83,9 +83,18 @@ export default function AdmissionPage() {
         hospitalId: user?.hospitalId || 'HOSP-DEFAULT'
       };
 
-      // 1. Sync Patient to Clinical Registry (with offline support)
+      // 1. Sync Patient to Clinical Registry (with offline / cold-start resilience)
       if (navigator.onLine) {
-        await api.patients.syncSQL(patientData);
+        try {
+          await api.patients.syncSQL(patientData);
+        } catch (syncErr: any) {
+          const status = syncErr?.response?.status;
+          if (!status || status >= 500 || status === 404) {
+            await queueForSync('PATIENT_ADMISSION', patientData);
+          } else {
+            throw syncErr;
+          }
+        }
       } else {
         await queueForSync('PATIENT_ADMISSION', patientData);
       }

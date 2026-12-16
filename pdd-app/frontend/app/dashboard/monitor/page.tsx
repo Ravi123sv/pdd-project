@@ -67,6 +67,8 @@ export default function MonitorPage() {
   const [baselineWave, setBaselineWave] = useState<number[] | null>(null);
   const [showBaseline, setShowBaseline] = useState(false);
   const [isForecasting, setIsForecasting] = useState(false);
+  const [focusedLeadIndex, setFocusedLeadIndex] = useState<number | null>(null);
+  const [showCalibration, setShowCalibration] = useState(false);
 
   // Stress Test State
   const [manualArtifact, setManualArtifact] = useState<{ type: string, severity: ArtifactSeverity }>({ type: 'Optimal', severity: 'none' });
@@ -102,31 +104,59 @@ export default function MonitorPage() {
       }
   }, [isMirrorMode, mirrorPatientId, user, setActivePatient]);
 
-  // Real-time Metric Simulation
+  // Real-time Metric & Web Audio Bio-Feedback Simulation
   useEffect(() => {
       if (isLive && !isPaused) {
           const interval = setInterval(() => {
-              if (activePatient?.modality === 'ECG') {
-                  // Simulate physiological HRV drift
+              if (activePatient?.modality === 'ECG' || !activePatient?.modality) {
                   setHrv(prev => Math.max(20, Math.min(100, prev + (Math.random() - 0.5) * 5)));
+                  setHeartRate(prev => {
+                      const base = manualArtifact.severity === 'high' ? 104 : (manualArtifact.severity === 'low' ? 84 : 72);
+                      const next = (prev || base) + Math.round((Math.random() - 0.5) * 2);
+                      return Math.max(base - 4, Math.min(base + 6, next));
+                  });
               } else if (activePatient?.modality === 'EEG') {
-                  // Simulate cognitive load shifts
                   setNeuralLoad(prev => Math.max(5, Math.min(40, prev + (Math.random() - 0.5) * 2)));
               }
-          }, 3000);
+          }, 1500);
           return () => clearInterval(interval);
       }
-  }, [isLive, isPaused, activePatient]);
+  }, [isLive, isPaused, activePatient, manualArtifact.severity]);
+
+  // Audio R-Wave / Telemetry Beep
+  useEffect(() => {
+      if (!isAudioEnabled || !isLive || isPaused) return;
+      const intervalMs = Math.max(450, Math.round(60000 / (heartRate || 72)));
+      const timer = setInterval(() => {
+          try {
+              const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+              if (!AudioCtx) return;
+              if (!audioContextRef.current) audioContextRef.current = new AudioCtx();
+              const ctx = audioContextRef.current;
+              if (ctx.state === 'suspended') ctx.resume();
+              const osc = ctx.createOscillator();
+              const gainNode = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.value = manualArtifact.severity === 'high' ? 880 : 660;
+              gainNode.gain.setValueAtTime(0.05, ctx.currentTime);
+              gainNode.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
+              osc.connect(gainNode);
+              gainNode.connect(ctx.destination);
+              osc.start();
+              osc.stop(ctx.currentTime + 0.08);
+          } catch { /* ignore audio policy blocks */ }
+      }, intervalMs);
+      return () => clearInterval(timer);
+  }, [isAudioEnabled, isLive, isPaused, heartRate, manualArtifact.severity]);
 
   useEffect(() => {
       if (isLive && artifactStatus.severity === 'high' && !isEmergency) {
           setIsEmergency(true);
-          // 1. Live Socket Broadcast
-          socketService.sendMessage('clinical_alert', user?.name || 'System', `CRITICAL: Signal Integrity Failure for Patient ${activePatient?.id}. Check lead placement immediately.`);
-
-          // 2. Mobile Haptic Alert
+          // 1. Mobile Haptic Alert
           Haptics.vibrate();
           Haptics.impact({ style: ImpactStyle.Heavy });
+          // 2. Live Socket Broadcast
+          socketService.sendMessage('clinical_alert', user?.name || 'System', `CRITICAL: Signal Integrity Failure for Patient ${activePatient?.id}. Check lead placement immediately.`);
 
           // 3. Persistent Backend Log (Auditor Proof)
           api.alerts.create({
@@ -198,18 +228,43 @@ export default function MonitorPage() {
       try {
           if (navigator.onLine) {
               await api.sessions.create(sessionData);
+              alert("Handshake successful: Session committed to clinical archive.");
           } else {
               await queueForSync('SESSION_DATA', sessionData);
+              alert("Offline Mode: Session queued for automatic sync.");
           }
-          alert("Handshake successful: Session committed to clinical archive.");
           setIsLive(false);
           setSessionStartTime(null);
       } catch (e) {
           console.error("Session commit error:", e);
-          alert("Handshake failed. Session data queued for local sync.");
+          await queueForSync('SESSION_DATA', sessionData).catch(() => {});
+          alert("Clinical Hub unreachable. Session data saved locally for sync.");
+          setIsLive(false);
+          setSessionStartTime(null);
       } finally {
           setSaving(false);
       }
+  };
+
+  const handleDownloadSnapshot = () => {
+      const payload = {
+          patient: activePatient,
+          modality: activePatient?.modality || 'ECG',
+          heartRate,
+          sweepSpeed,
+          gain,
+          dspFilters,
+          annotations,
+          channels: channels.filtered.map((ch, idx) => ({ lead: labels[idx] || `CH-${idx + 1}`, samples: ch })),
+          capturedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `neurosignal_${activePatient?.id || 'snapshot'}_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
   };
 
   const runAiAnalysis = async () => {
@@ -269,7 +324,7 @@ export default function MonitorPage() {
           </div>
         </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-end gap-3">
             {isLive && (
                 <button
                     onClick={runAiAnalysis}
@@ -485,18 +540,57 @@ export default function MonitorPage() {
                      <div className="h-2 w-2 rounded-full bg-blue-500" />
                      <span className="text-[9px] font-black uppercase tracking-widest text-white/60">Unit: {activePatient?.hospitalId || 'LOCAL-01'}</span>
                   </div>
-                  <button onClick={() => alert("Calibration Node: Standardized at 25mm/s (IFCN Standard).")} className="text-white/20 hover:text-white transition-all"><Settings className="h-4.5 w-4.5" /></button>
-                  <button onClick={() => alert("LOCAL CACHE: Telemetry snapshot for clinical handover is ready for download.")} className="text-white/20 hover:text-white transition-all"><Download className="h-4.5 w-4.5" /></button>
+                  <button onClick={() => setShowCalibration(v => !v)} title="Calibration Info" className="text-white/40 hover:text-white transition-all"><Settings className="h-4.5 w-4.5" /></button>
+                  <button onClick={handleDownloadSnapshot} title="Download Telemetry Snapshot" className="text-white/40 hover:text-white transition-all"><Download className="h-4.5 w-4.5" /></button>
                 </div>
              </div>
 
+              {showCalibration && (
+                <div className="px-6 py-3 bg-primary/10 border-b border-primary/20 text-[10px] font-bold text-blue-200 flex items-center justify-between">
+                  <span>IFCN Standard Calibration: {sweepSpeed} mm/s • Gain x{gain} • Filters: {dspFilters.lowPass ? 'LP35Hz ' : ''}{dspFilters.highPass ? 'HP0.5Hz ' : ''}{dspFilters.notch ? 'Notch50Hz' : ''}</span>
+                  <button onClick={() => setShowCalibration(false)} className="text-white/60 hover:text-white"><X className="h-3.5 w-3.5" /></button>
+                </div>
+              )}
+
              <div className="flex-1 p-6 relative overflow-y-auto">
+                {focusedLeadIndex !== null ? (
+                  <div className="flex flex-col h-full min-h-[360px] space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-black uppercase tracking-widest text-primary">Single-Lead Focus: {labels[focusedLeadIndex]}</span>
+                      <button
+                        onClick={() => setFocusedLeadIndex(null)}
+                        className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2"
+                      >
+                        <Minimize2 className="h-3.5 w-3.5" /> Show All Leads
+                      </button>
+                    </div>
+                    <div className="flex-1 min-h-[300px]">
+                      <SignalCanvas
+                        label={`${labels[focusedLeadIndex]} (Focused)`}
+                        rawData={channels.raw[focusedLeadIndex]}
+                        filteredData={aiFilterEnabled ? channels.filtered[focusedLeadIndex] : channels.raw[focusedLeadIndex]}
+                        isLive={isLive}
+                        isPaused={isPaused}
+                        showRaw={showRaw}
+                        color={isEEG ? "#3B82F6" : "#10B981"}
+                        gain={gain}
+                        baselineData={showBaseline && baselineWave ? baselineWave : undefined}
+                        showForecast={isForecasting}
+                      />
+                    </div>
+                  </div>
+                ) : (
                 <div className={cn(
                   "grid gap-4 h-full w-full",
                   isEEG ? "grid-cols-1 md:grid-cols-2 grid-rows-none" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 grid-rows-none"
                 )}>
                    {labels.map((label, i) => (
-                      <div key={label} className="h-48 md:h-auto min-h-[180px]">
+                      <div
+                        key={label}
+                        onClick={() => setFocusedLeadIndex(i)}
+                        title="Click to expand Single-Lead Focus"
+                        className="h-48 md:h-auto min-h-[180px] cursor-pointer"
+                      >
                         <SignalCanvas
                             key={label}
                             label={label}
@@ -513,6 +607,7 @@ export default function MonitorPage() {
                       </div>
                    ))}
                 </div>
+                )}
 
                 <AnimatePresence>
                   {aiReport && (

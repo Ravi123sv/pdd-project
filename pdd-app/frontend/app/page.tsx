@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import LandingPage from "./landing/page";
 import { motion, AnimatePresence } from "framer-motion";
 import { LOGO_URL } from "../lib/utils";
+import { api } from "../lib/api/client";
 
 export default function RootPage() {
   const router = useRouter();
@@ -12,6 +13,8 @@ export default function RootPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    // Pre-warm cloud hub in background so Render is ready before login
+    api.system.health().catch(() => {});
     // Detect if running in standalone mode (installed app)
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches
                        || (window.navigator as any).standalone

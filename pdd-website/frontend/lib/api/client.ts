@@ -25,7 +25,7 @@ const GO_BASE_URL = process.env.NEXT_PUBLIC_GO_API_URL || 'http://localhost:8081
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 65000, // Accommodate cloud cold-start spin-up (30-55s)
   headers: {
     'Content-Type': 'application/json',
   },
@@ -74,7 +74,17 @@ apiClient.interceptors.response.use(
 // Specific API Mappings matching Flutter services
 export const api = {
   auth: {
-    loginWithKey: (clinicalKey: string, email: string) => apiClient.post('/auth/login-key', { clinicalKey, email }),
+    loginWithKey: async (clinicalKey: string, email: string) => {
+      try {
+        return await apiClient.post('/auth/login-key', { clinicalKey, email });
+      } catch (err: any) {
+        if (!err?.response) {
+          // Single automatic retry on cold-start/network drop
+          return await apiClient.post('/auth/login-key', { clinicalKey, email });
+        }
+        throw err;
+      }
+    },
     firebaseLogin: (idToken: string) => apiClient.post('/auth/firebase-login', { idToken }),
     registerHospital: (data: any) => apiClient.post('/auth/register-hospital', data),
     getProfile: (uid: string) => apiClient.get(`/auth/profile/${uid}`),

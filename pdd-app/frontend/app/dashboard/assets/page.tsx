@@ -54,7 +54,8 @@ export default function AssetsHubPage() {
     try {
         await api.assets.reportMalfunction(selectedAsset._id, {
             issue: reportIssue,
-            technician: user?.name
+            technician: user?.name,
+            hospitalId: user?.hospitalId
         });
 
         // Update local state

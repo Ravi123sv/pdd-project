@@ -137,7 +137,7 @@ namespace NeuroSignalDesktop
             SetCheckingUi(true);
             Thread t = new Thread(delegate()
             {
-                bool cloudUp = ProbeUrl(CLOUD_HEALTH_URL, 15000);
+                bool cloudUp = ProbeUrl(CLOUD_HEALTH_URL, 45000);
                 bool localUp = ProbeUrl(LOCAL_APP_URL, 2500);
 
                 if (!IsDisposed)

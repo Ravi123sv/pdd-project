@@ -223,7 +223,7 @@ export default function ExportVaultPage() {
                               </div>
                               <div className="pt-4 space-y-3">
                                  <button
-                                    onClick={() => alert("DATA VAULT: Commencing E2EE bundle preparation. Download will initialize in 5s.")}
+                                    onClick={() => FhirService.download(selectedForPreview)}
                                     className="w-full h-14 bg-primary text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center justify-center gap-2 active:scale-95 transition-all"
                                  >
                                     <Download className="h-4 w-4" /> Download Certified Bundle
