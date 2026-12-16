@@ -27,7 +27,7 @@ import { api } from "../../../lib/api/client";
 import { LOGO_URL } from "../../../lib/utils";
 
 import { auth, googleProvider, sendSignInLinkToEmail, actionCodeSettings } from "../../../lib/firebase";
-import { signInWithPopup, signInWithRedirect, getRedirectResult, User as FirebaseUser } from "firebase/auth";
+import { signInWithPopup, getRedirectResult, User as FirebaseUser } from "firebase/auth";
 import Link from "next/link";
 
 function cn(...inputs: ClassValue[]) {
@@ -43,6 +43,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [clinicalKey, setClinicalKey] = useState("");
+  const [institutionEmail, setInstitutionEmail] = useState("");
   const [googleUser, setGoogleUser] = useState<FirebaseUser | null>(null);
   const [practitionerEmail, setPractitionerEmail] = useState("");
   const [emailLinkSent, setEmailLinkSent] = useState(false);
@@ -69,7 +70,7 @@ export default function LoginPage() {
     };
     checkHub();
 
-    // 3. Complete Firebase Redirect Sign-In if returning from mobile/WebView OAuth
+    // 3. Complete Firebase Redirect Sign-In if returning from legacy OAuth
     getRedirectResult(auth)
       .then((result) => {
         if (result?.user) {
@@ -77,10 +78,8 @@ export default function LoginPage() {
           setStep(2);
         }
       })
-      .catch((err) => {
-        if (err?.code) {
-          setError(`Firebase Redirect Error (${err.code}): ${err.message}`);
-        }
+      .catch(() => {
+        // Ignore stale partitioned sessionStorage redirect errors
       });
   }, [isAuthenticated, router, checkSession]);
 
@@ -98,16 +97,19 @@ export default function LoginPage() {
     } catch (err: any) {
       const code = err?.code || "";
       if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-        try {
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        } catch (redirErr: any) {
-          setError(`Google Sign-In Redirect Failed: ${redirErr?.message || code}`);
+        // Avoid cross-origin signInWithRedirect (blocked by Chrome/WebView storage partitioning)
+        if (loginMode === 'hospital') {
+          setStep(2);
+          setError("Popup blocked in this browser/app. Sign in directly below with your Institutional Email & Clinical Key.");
+        } else {
+          setError("Google popup blocked or unsupported in embedded app view. Use Passwordless Email Link below instead.");
         }
       } else if (code === "auth/unauthorized-domain") {
-        setError("Firebase Authorized Domain Error: Add this host in Firebase Console -> Authentication -> Settings.");
+        setError("Firebase Authorized Domain Error: Add this host in Firebase Console -> Authentication -> Settings, or use Clinical Key / Email Link below.");
+      } else if (code === "auth/popup-closed-by-user") {
+        setError("Google sign-in popup was closed before completing verification.");
       } else {
-        setError(`Secure Handshake Failed (${code || 'auth-error'}). Verify Google ID authorization.`);
+        setError(`Secure Handshake Failed (${code || 'auth-error'}). Use Clinical Key or Email Link below.`);
       }
     } finally {
       setLoading(false);
@@ -177,7 +179,7 @@ export default function LoginPage() {
 
     try {
       // Demo Handshake: If Google is skipped (for master key), use a fallback email
-      const targetEmail = googleUser?.email || "auditor@neurosignal.org";
+      const targetEmail = googleUser?.email || institutionEmail.trim() || "auditor@neurosignal.org";
 
       const response = await api.auth.loginWithKey(clinicalKey, targetEmail);
       const { user, token } = response.data;
@@ -190,7 +192,7 @@ export default function LoginPage() {
     } catch (err: any) {
       // Offline / Cold-Start Resilient Fallback for Auditor Master Key NS-884920
       if (!err?.response && clinicalKey.trim().toUpperCase() === 'NS-884920') {
-        const targetEmail = googleUser?.email || "auditor@neurosignal.org";
+        const targetEmail = googleUser?.email || institutionEmail.trim() || "auditor@neurosignal.org";
         const offlineDemoUser = {
           uid: "demo-admin-7702",
           email: targetEmail,
@@ -297,9 +299,18 @@ export default function LoginPage() {
                      <div className="relative py-4">
                         <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/50"></div></div>
                         <div className="relative flex justify-center text-[10px] uppercase font-black text-slate-400 bg-[#F8FAFC] dark:bg-[#0F172A] px-4 tracking-widest text-center">
-                          {loginMode === 'individual' ? "Or Passwordless Email Link" : "Real-Time Validation Required"}
+                          {loginMode === 'individual' ? "Or Passwordless Email Link" : "Or Direct Clinical Key"}
                         </div>
                      </div>
+                     {loginMode === 'hospital' && (
+                        <button
+                          type="button"
+                          onClick={() => { setStep(2); setError(null); }}
+                          className="w-full h-14 bg-slate-100 dark:bg-slate-800 border border-border/60 rounded-2xl text-[10px] font-black uppercase tracking-widest text-foreground hover:border-primary/40 transition-all"
+                        >
+                          Enter Email &amp; Clinical Key Directly
+                        </button>
+                     )}
                      {loginMode === 'individual' && (
                         <div className="flex gap-2">
                            <input
@@ -330,18 +341,27 @@ export default function LoginPage() {
                         </div>
                         <div className="min-w-0">
                            <p className={cn("text-[9px] font-black uppercase tracking-widest", loginMode === 'hospital' ? 'text-blue-600' : 'text-emerald-600')}>Identity Linked</p>
-                           <p className="text-xs font-bold text-slate-700 truncate">{googleUser?.email || practitionerEmail || "auditor@neurosignal.org"}</p>
+                           <p className="text-xs font-bold text-slate-700 truncate">{googleUser?.email || institutionEmail || practitionerEmail || "auditor@neurosignal.org"}</p>
                         </div>
                         <button onClick={() => setStep(1)} className="ml-auto text-[10px] font-black text-slate-400 hover:text-primary">Change</button>
                      </div>
 
                      {loginMode === 'hospital' ? (
                         <div className="space-y-6">
+                           {!googleUser && (
+                             <div className="space-y-2">
+                               <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-4">Institutional Email</label>
+                               <div className="relative group">
+                                 <Mail className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-primary transition-colors" />
+                                 <input type="email" value={institutionEmail} onChange={(e) => {setInstitutionEmail(e.target.value); setError(null);}} placeholder="auditor@neurosignal.org" className="w-full h-16 bg-white dark:bg-slate-900 border-2 border-border/50 rounded-[2rem] pl-16 pr-6 text-sm font-bold text-foreground focus:border-primary outline-none transition-all" />
+                               </div>
+                             </div>
+                           )}
                            <div className="space-y-2">
                               <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-4">Master Clinical Key (NS-XXXXXX)</label>
                               <div className="relative group">
                                  <Key className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-primary transition-colors" />
-                                 <input type="text" value={clinicalKey} onChange={(e) => {setClinicalKey(e.target.value.toUpperCase()); setError(null);}} placeholder="NS-XXXXXX" className="w-full h-20 bg-white dark:bg-slate-900 border-2 border-border/50 rounded-[2rem] pl-16 pr-8 text-lg font-mono font-black focus:border-primary outline-none transition-all" />
+                                 <input type="text" value={clinicalKey} onChange={(e) => {setClinicalKey(e.target.value.toUpperCase()); setError(null);}} placeholder="NS-XXXXXX" className="w-full h-20 bg-white dark:bg-slate-900 border-2 border-border/50 rounded-[2rem] pl-16 pr-8 text-lg font-mono font-black text-foreground focus:border-primary outline-none transition-all" />
                               </div>
                            </div>
                            <button onClick={handleHospitalLogin} disabled={loading} className="w-full h-20 bg-primary text-white rounded-[2rem] font-black text-[10px] uppercase tracking-[0.3em] shadow-2xl flex items-center justify-center gap-4 active:scale-95 transition-all">
