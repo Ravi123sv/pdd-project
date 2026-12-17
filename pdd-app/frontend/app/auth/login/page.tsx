@@ -26,7 +26,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { api } from "../../../lib/api/client";
 import { LOGO_URL } from "../../../lib/utils";
 
-import { auth, googleProvider, sendSignInLinkToEmail, actionCodeSettings } from "../../../lib/firebase";
+import { auth, googleProvider } from "../../../lib/firebase";
 import { signInWithPopup, getRedirectResult, User as FirebaseUser } from "firebase/auth";
 import Link from "next/link";
 
@@ -169,12 +169,6 @@ export default function LoginPage() {
       }
       setEmailLinkSent(true);
       setStep(2);
-
-      // 2. Optionally fire Firebase Email Link when on public HTTPS web domain
-      if (typeof window !== 'undefined' && window.location.protocol === 'https:' && window.location.hostname !== 'localhost') {
-        window.localStorage.setItem('emailForSignIn', emailToSend);
-        sendSignInLinkToEmail(auth, emailToSend, actionCodeSettings).catch(() => {});
-      }
     } catch {
       const offlineCode = Math.floor(100000 + Math.random() * 900000).toString();
       setFallbackOtpCode(offlineCode);
