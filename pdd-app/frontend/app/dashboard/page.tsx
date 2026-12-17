@@ -30,6 +30,7 @@ import { cn } from "../../lib/utils";
 import { useRouter } from "next/navigation";
 import { socketService } from "../../lib/api/socket";
 import { useTranslation } from "../../lib/i18n";
+import { mergeSessions, getLocalSessions } from "../../lib/offlineSync";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 
 export default function DashboardPage() {
@@ -76,8 +77,9 @@ export default function DashboardPage() {
           isHospital ? api.auth.getTeam(hospitalId) : Promise.resolve({ data: [] })
         ]);
 
+        const mergedSessions = mergeSessions(sessionsRes.data, hospitalId);
         setStats({
-          sessions: sessionsRes.data.length,
+          sessions: mergedSessions.length,
           assets: assetsRes.data.length,
           team: teamRes.data.length
         });
@@ -98,15 +100,26 @@ export default function DashboardPage() {
 
       } catch (err) {
         console.error("Dashboard data fetch error:", err);
+        const hId = user.hospitalId || 'HOSP-DEFAULT';
+        const localSess = getLocalSessions(hId);
+        if (localSess.length > 0) {
+          setStats((prev) => ({ ...prev, sessions: localSess.length }));
+        }
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-    // Refresh active units every 30 seconds
+    const onUpdate = () => fetchData();
+    window.addEventListener('clinical_data_updated', onUpdate);
+    socketService.connect();
+    socketService.on('clinical_data_updated', onUpdate);
     const interval = setInterval(fetchData, 30000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('clinical_data_updated', onUpdate);
+    };
   }, [user, isHospital]);
 
   return (

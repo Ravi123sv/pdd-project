@@ -8,6 +8,7 @@ interface UserProfile {
   userType: 'hospital' | 'individual';
   hospitalId?: string;
   hospitalName?: string;
+  clinicalKey?: string;
 }
 
 interface AppState {

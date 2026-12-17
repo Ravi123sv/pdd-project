@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import SignalCanvas from "../../../components/SignalCanvas";
+import { mergeSessions, getLocalSessions } from "../../../lib/offlineSync";
+import { socketService } from "../../../lib/api/socket";
 
 export default function ArchivePage() {
   const { user } = useStore();
@@ -39,14 +41,23 @@ export default function ArchivePage() {
       if (!user?.hospitalId) return;
       try {
         const res = await api.sessions.getAll(user.hospitalId);
-        setSessions(res.data);
+        setSessions(mergeSessions(res.data, user.hospitalId));
       } catch (e) {
         console.error("Failed to fetch sessions", e);
+        setSessions(getLocalSessions(user.hospitalId));
       } finally {
         setLoading(false);
       }
     };
     fetchSessions();
+
+    const onUpdate = () => fetchSessions();
+    window.addEventListener('clinical_data_updated', onUpdate);
+    socketService.connect();
+    socketService.on('clinical_data_updated', onUpdate);
+    return () => {
+      window.removeEventListener('clinical_data_updated', onUpdate);
+    };
   }, [user]);
 
   const generateAiSummary = async (session: any) => {

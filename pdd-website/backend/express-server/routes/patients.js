@@ -62,6 +62,7 @@ router.post('/', async (req, res) => {
         hospitalId,
         createdAt: new Date()
       });
+      req.app.get('io')?.emit('clinical_data_updated', { type: 'patient', hospitalId, patientId });
       return res.status(201).json(created);
     }
 
@@ -79,6 +80,7 @@ router.post('/', async (req, res) => {
         hospitalId,
     });
     const newPatient = await patient.save();
+    req.app.get('io')?.emit('clinical_data_updated', { type: 'patient', hospitalId, patientId });
     res.status(201).json(newPatient);
   } catch (err) {
     res.status(400).json({ message: 'Data persistence error. Check database handshake.' });
@@ -96,6 +98,7 @@ router.post('/sync-sql', async (req, res) => {
                 { $set: { patientId: id, name, age, hospitalId } },
                 { upsert: true }
             );
+            req.app.get('io')?.emit('clinical_data_updated', { type: 'patient', hospitalId, patientId: id });
             return res.json({ success: true });
         }
         await Patient.findOneAndUpdate(
@@ -103,6 +106,7 @@ router.post('/sync-sql', async (req, res) => {
             { name, age, hospitalId },
             { upsert: true, new: true }
         );
+        req.app.get('io')?.emit('clinical_data_updated', { type: 'patient', hospitalId, patientId: id });
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ message: err.message });

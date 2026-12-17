@@ -52,6 +52,7 @@ const io = new Server(server, {
     methods: ['GET', 'POST']
   }
 });
+app.set('io', io);
 
 // Security Headers Middleware
 app.use((req, res, next) => {

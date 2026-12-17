@@ -91,6 +91,7 @@ export const api = {
       }
     },
     firebaseLogin: (idToken: string) => apiClient.post('/auth/firebase-login', { idToken }),
+    otpLogin: (email: string, otp: string) => apiClient.post('/auth/otp-login', { email, otp }),
     registerHospital: (data: any) => apiClient.post('/auth/register-hospital', data),
     getProfile: (uid: string) => apiClient.get(`/auth/profile/${uid}`),
     getTeam: (hospitalId: string) => apiClient.get(`/auth/hospital-team/${hospitalId}`),

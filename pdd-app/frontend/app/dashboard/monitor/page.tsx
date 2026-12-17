@@ -34,7 +34,7 @@ import SignalCanvas from "../../../components/SignalCanvas";
 import SpectrogramCanvas from "../../../components/SpectrogramCanvas";
 import { useWaveform, ArtifactSeverity, DSPFilterConfig } from "../../../hooks/useWaveform";
 import { api } from "../../../lib/api/client";
-import { queueForSync } from "../../../lib/offlineSync";
+import { queueForSync, saveLocalSession } from "../../../lib/offlineSync";
 import { useTranslation } from "../../../lib/i18n";
 import { useSearchParams, useRouter } from "next/navigation";
 import { socketService } from "../../../lib/api/socket";
@@ -226,6 +226,7 @@ export default function MonitorPage() {
       };
 
       try {
+          saveLocalSession(sessionData);
           if (navigator.onLine) {
               await api.sessions.create(sessionData);
               alert("Handshake successful: Session committed to clinical archive.");

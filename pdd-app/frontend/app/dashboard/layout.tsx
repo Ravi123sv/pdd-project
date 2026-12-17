@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LOGO_URL } from "../../lib/utils";
+import { syncAll } from "../../lib/offlineSync";
 
 export default function DashboardLayout({
   children,
@@ -32,6 +33,8 @@ export default function DashboardLayout({
     const savedSession = localStorage.getItem("user_session");
     if (!savedSession && !isAuthenticated) {
       router.push("/auth/login");
+    } else if (navigator.onLine) {
+      syncAll();
     }
   }, [isAuthenticated, router]);
 

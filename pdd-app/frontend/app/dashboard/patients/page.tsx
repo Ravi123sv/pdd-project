@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
+import { mergePatients, mergeSessions, getLocalPatients, getLocalSessions } from "../../../lib/offlineSync";
+import { socketService } from "../../../lib/api/socket";
 
 export default function PatientDirectoryPage() {
   const router = useRouter();
@@ -42,15 +44,25 @@ export default function PatientDirectoryPage() {
             api.patients.getAll(user.hospitalId),
             api.sessions.getAll(user.hospitalId)
         ]);
-        setPatients(pRes.data);
-        setSessions(sRes.data);
+        setPatients(mergePatients(pRes.data, user.hospitalId));
+        setSessions(mergeSessions(sRes.data, user.hospitalId));
       } catch (e) {
         console.error(e);
+        setPatients(getLocalPatients(user.hospitalId));
+        setSessions(getLocalSessions(user.hospitalId));
       } finally {
         setLoading(false);
       }
     };
     fetchData();
+
+    const onUpdate = () => fetchData();
+    window.addEventListener('clinical_data_updated', onUpdate);
+    socketService.connect();
+    socketService.on('clinical_data_updated', onUpdate);
+    return () => {
+      window.removeEventListener('clinical_data_updated', onUpdate);
+    };
   }, [user]);
 
   const handleAdmit = (patient: any) => {

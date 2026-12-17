@@ -105,6 +105,7 @@ router.post('/', async (req, res) => {
         waveformSnapshot: req.body.waveformSnapshot,
         annotations: req.body.annotations
       });
+      req.app.get('io')?.emit('clinical_data_updated', { type: 'session', hospitalId, patientId });
       return res.status(201).json(created);
     }
     const resolvedPatientId = await resolvePatientObjectId(patientId, hospitalId, patientName);
@@ -129,6 +130,7 @@ router.post('/', async (req, res) => {
     });
 
     const newSession = await session.save();
+    req.app.get('io')?.emit('clinical_data_updated', { type: 'session', hospitalId, patientId });
     res.status(201).json(newSession);
   } catch (err) {
     console.error("[SESSIONS] Post Error:", err);
@@ -147,11 +149,23 @@ router.post('/sync-session', async (req, res) => {
         }
         if (!isMongoReady()) {
             await localDb.ensureMasterSeeded();
+            let patientDoc = await localDb.patients.findOne({ patientId, hospitalId });
+            if (!patientDoc) {
+                patientDoc = await localDb.patients.insert({
+                    patientId,
+                    name: patientName || `Patient ${patientId}`,
+                    hospitalId,
+                    department: 'General',
+                    createdAt: new Date()
+                });
+            }
+            const resolvedStart = startTime || new Date().toISOString();
             await localDb.sessions.update(
-                { patientId, hospitalId, startTime },
-                { $set: { ...req.body, status: 'completed' } },
+                { patientId, hospitalId, startTime: resolvedStart },
+                { $set: { ...req.body, patient: patientDoc, startTime: resolvedStart, status: 'completed' } },
                 { upsert: true }
             );
+            req.app.get('io')?.emit('clinical_data_updated', { type: 'session', hospitalId, patientId });
             return res.json({ success: true });
         }
         const resolvedPatientId = await resolvePatientObjectId(patientId, hospitalId, patientName);
@@ -160,6 +174,7 @@ router.post('/sync-session', async (req, res) => {
             { ...req.body, patient: resolvedPatientId, status: 'completed' },
             { upsert: true, new: true }
         );
+        req.app.get('io')?.emit('clinical_data_updated', { type: 'session', hospitalId, patientId });
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ message: err.message });

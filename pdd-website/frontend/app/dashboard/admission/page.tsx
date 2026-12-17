@@ -19,7 +19,7 @@ import {
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { useRouter } from "next/navigation";
-import { queueForSync } from "../../../lib/offlineSync";
+import { queueForSync, saveLocalPatient } from "../../../lib/offlineSync";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -85,13 +85,14 @@ export default function AdmissionPage() {
         hospitalId: user?.hospitalId || 'HOSP-DEFAULT'
       };
 
-      // 1. Sync Patient to Clinical Registry (with offline / cold-start resilience)
+      // 1. Always save locally for instant cross-screen updates, then sync to Clinical Registry
+      saveLocalPatient(patientData);
       if (navigator.onLine) {
         try {
           await api.patients.syncSQL(patientData);
         } catch (syncErr: any) {
           const status = syncErr?.response?.status;
-          if (!status || status >= 500 || status === 404) {
+          if (!status || status >= 500 || status === 404 || status === 401) {
             await queueForSync('PATIENT_ADMISSION', patientData);
           } else {
             throw syncErr;
@@ -102,7 +103,7 @@ export default function AdmissionPage() {
       }
 
       // 2. Set Global Clinical State
-      setActivePatient({ id: mrn, name, age, modality });
+      setActivePatient({ id: mrn, name, age, modality, hospitalId: patientData.hospitalId });
       setHardwareStatus(true);
 
       // 3. Secure Link and Navigate

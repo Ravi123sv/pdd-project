@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Hospital = require('../models/Hospital');
 const localDb = require('../db_local');
+const { verifyAndConsumeOtp } = require('./otp');
 
 const authMiddleware = require('../middleware/authMiddleware');
 const roleMiddleware = require('../middleware/roleMiddleware');
@@ -149,6 +150,59 @@ router.post('/firebase-login', async (req, res) => {
     console.warn('[AUTH] Firebase token verification failed:', err.message);
     res.status(401).json({ message: 'Invalid or expired Firebase identity token.' });
   }
+});
+
+// Practitioner 6-Digit Email OTP Exchange -> Real Backend JWT (Works on Mobile & Capacitor APK)
+router.post('/otp-login', async (req, res) => {
+  const { email, otp } = req.body || {};
+  const check = verifyAndConsumeOtp(email, otp);
+  if (!check.ok) {
+    return res.status(401).json({ message: check.message });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const safeSlug = normalizedEmail.replace(/[^a-z0-9]/g, '').slice(-6).toUpperCase() || 'PRAC01';
+  const uid = `otp-${Buffer.from(normalizedEmail).toString('hex').slice(0, 12)}`;
+  const hospitalId = `IND-${safeSlug}`;
+
+  let userObj = {
+    _id: uid,
+    uid,
+    email: normalizedEmail,
+    name: normalizedEmail.split('@')[0],
+    role: 'doctor',
+    userType: 'individual',
+    hospitalId,
+    hospitalName: 'Private Clinic'
+  };
+
+  try {
+    if (mongoose.connection.readyState === 1) {
+      const dbUser = await User.findOneAndUpdate(
+        { email: normalizedEmail },
+        { $set: { hospitalId, hospitalName: 'Private Clinic', userType: 'individual' }, $setOnInsert: { email: normalizedEmail, name: userObj.name, role: 'doctor' } },
+        { upsert: true, new: true }
+      );
+      userObj = { ...userObj, _id: dbUser._id, name: dbUser.name, role: dbUser.role, hospitalId: dbUser.hospitalId };
+    } else {
+      await localDb.ensureMasterSeeded();
+      const existing = await localDb.users.findOne({ email: normalizedEmail });
+      if (!existing) {
+        await localDb.users.insert(userObj);
+      } else {
+        userObj = { ...userObj, ...existing };
+      }
+    }
+  } catch (e) {
+    console.warn('[AUTH OTP-LOGIN] Profile persistence warning:', e.message);
+  }
+
+  const token = jwt.sign(
+    { id: userObj._id, role: userObj.role, userType: 'individual', hospitalId: userObj.hospitalId, email: userObj.email, name: userObj.name },
+    JWT_SECRET,
+    { expiresIn: '12h' }
+  );
+  res.json({ token, user: userObj });
 });
 
 // Login with Clinical Key + Google Email Validation
