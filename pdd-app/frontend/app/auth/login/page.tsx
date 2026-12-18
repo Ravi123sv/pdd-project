@@ -51,10 +51,20 @@ export default function LoginPage() {
   const [emailLinkSent, setEmailLinkSent] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [hubStatus, setHubStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+  const [isMobileClient, setIsMobileClient] = useState(false);
 
   const logoPath = LOGO_URL;
 
   useEffect(() => {
+    const mobile = typeof navigator !== 'undefined' && (
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+      || !!(window as any).Capacitor?.isNativePlatform?.()
+    );
+    setIsMobileClient(mobile);
+    if (mobile) {
+      setStep((prev) => (prev === 1 ? 2 : prev));
+    }
+
     // 1. Session check
     checkSession();
     if (isAuthenticated) {
@@ -78,13 +88,15 @@ export default function LoginPage() {
     setError(null);
     setEmailLinkSent(false);
 
-    const isCapacitor = !!(window as any).Capacitor?.isNativePlatform?.();
-    if (isCapacitor) {
+    const isMobileOrApp = !!(window as any).Capacitor?.isNativePlatform?.()
+      || /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    if (isMobileOrApp) {
       if (loginMode === 'hospital') {
         setStep(2);
-        setError("Google popup OAuth is disabled inside embedded Android WebView. Sign in directly below with Email & Clinical Key.");
+        setError("Mobile browsers block cross-domain Google popups. Sign in directly below with Email & Clinical Key.");
       } else {
-        setError("Use the 6-Digit Email Access Code below for instant practitioner sign-in in Android APK.");
+        setStep(1);
+        setError("Use the 6-Digit Email Access Code below for instant mobile practitioner sign-in.");
       }
       return;
     }
@@ -356,7 +368,7 @@ export default function LoginPage() {
                     loginMode === 'hospital' ? "left-1.5 bg-[#2563EB]" : "left-[calc(50%+4.5px)] bg-[#059669]"
                   )}
                 />
-                <button onClick={() => {setLoginMode('hospital'); setStep(1); setError(null);}} className={cn("flex-1 py-4 rounded-[2rem] text-[10px] font-black transition-colors relative z-10 flex items-center justify-center gap-2", loginMode === 'hospital' ? "text-white" : "text-slate-500")}>
+                <button onClick={() => {setLoginMode('hospital'); setStep(isMobileClient ? 2 : 1); setError(null);}} className={cn("flex-1 py-4 rounded-[2rem] text-[10px] font-black transition-colors relative z-10 flex items-center justify-center gap-2", loginMode === 'hospital' ? "text-white" : "text-slate-500")}>
                     <Building2 className="h-4 w-4" /> INSTITUTION
                 </button>
                 <button onClick={() => {setLoginMode('individual'); setStep(1); setError(null);}} className={cn("flex-1 py-4 rounded-[2rem] text-[10px] font-black transition-colors relative z-10 flex items-center justify-center gap-2", loginMode === 'individual' ? "text-white" : "text-slate-500")}>
@@ -367,20 +379,29 @@ export default function LoginPage() {
              <AnimatePresence mode="wait">
                 {step === 1 ? (
                   <motion.div key="step1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
-                     <button onClick={handleGoogleLogin} disabled={loading} className="w-full h-20 bg-white dark:bg-slate-800 border-2 border-border/50 rounded-3xl flex items-center justify-center gap-4 hover:border-primary/50 transition-all font-bold group disabled:opacity-50">
-                        {loading ? <Loader2 className="h-6 w-6 animate-spin text-primary" /> : (
-                           <>
-                             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="h-6 w-6 group-hover:scale-110 transition-transform" />
-                             <span className="text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-white">Verify Identity via Google</span>
-                           </>
-                        )}
-                     </button>
-                     <div className="relative py-4">
-                        <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/50"></div></div>
-                        <div className="relative flex justify-center text-[10px] uppercase font-black text-slate-400 bg-[#F8FAFC] dark:bg-[#0F172A] px-4 tracking-widest text-center">
-                          {loginMode === 'individual' ? "Or Passwordless Email Link" : "Or Direct Clinical Key"}
-                        </div>
-                     </div>
+                     {!isMobileClient && (
+                       <>
+                         <button onClick={handleGoogleLogin} disabled={loading} className="w-full h-20 bg-white dark:bg-slate-800 border-2 border-border/50 rounded-3xl flex items-center justify-center gap-4 hover:border-primary/50 transition-all font-bold group disabled:opacity-50">
+                            {loading ? <Loader2 className="h-6 w-6 animate-spin text-primary" /> : (
+                               <>
+                                 <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="h-6 w-6 group-hover:scale-110 transition-transform" />
+                                 <span className="text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-white">Verify Identity via Google</span>
+                               </>
+                            )}
+                         </button>
+                         <div className="relative py-4">
+                            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/50"></div></div>
+                            <div className="relative flex justify-center text-[10px] uppercase font-black text-slate-400 bg-[#F8FAFC] dark:bg-[#0F172A] px-4 tracking-widest text-center">
+                              {loginMode === 'individual' ? "Or 6-Digit Email Access Code" : "Or Direct Clinical Key"}
+                            </div>
+                         </div>
+                       </>
+                     )}
+                     {isMobileClient && (
+                       <div className="text-[10px] uppercase font-black text-slate-400 tracking-widest text-center">
+                         {loginMode === 'individual' ? "6-Digit Email Access Code" : "Direct Clinical Key Gateway"}
+                       </div>
+                     )}
                      {loginMode === 'hospital' && (
                         <button
                           type="button"

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neurosignal-platinum-v5.0';
+const CACHE_NAME = 'neurosignal-platinum-v5.1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
