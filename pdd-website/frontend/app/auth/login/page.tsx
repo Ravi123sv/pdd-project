@@ -61,9 +61,6 @@ export default function LoginPage() {
       || !!(window as any).Capacitor?.isNativePlatform?.()
     );
     setIsMobileClient(mobile);
-    if (mobile) {
-      setStep((prev) => (prev === 1 ? 2 : prev));
-    }
 
     // 1. Session check
     checkSession();
@@ -371,7 +368,7 @@ export default function LoginPage() {
                     loginMode === 'hospital' ? "left-1.5 bg-[#2563EB]" : "left-[calc(50%+4.5px)] bg-[#059669]"
                   )}
                 />
-                <button onClick={() => {setLoginMode('hospital'); setStep(isMobileClient ? 2 : 1); setError(null);}} className={cn("flex-1 py-4 rounded-[2rem] text-[10px] font-black transition-colors relative z-10 flex items-center justify-center gap-2", loginMode === 'hospital' ? "text-white" : "text-slate-500")}>
+                <button onClick={() => {setLoginMode('hospital'); setStep(1); setError(null);}} className={cn("flex-1 py-4 rounded-[2rem] text-[10px] font-black transition-colors relative z-10 flex items-center justify-center gap-2", loginMode === 'hospital' ? "text-white" : "text-slate-500")}>
                     <Building2 className="h-4 w-4" /> INSTITUTION
                 </button>
                 <button onClick={() => {setLoginMode('individual'); setStep(1); setError(null);}} className={cn("flex-1 py-4 rounded-[2rem] text-[10px] font-black transition-colors relative z-10 flex items-center justify-center gap-2", loginMode === 'individual' ? "text-white" : "text-slate-500")}>
@@ -381,10 +378,57 @@ export default function LoginPage() {
 
              <AnimatePresence mode="wait">
                 {step === 1 ? (
-                  <motion.div key="step1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-8">
+                  <motion.div key="step1" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-6">
+                     {loginMode === 'hospital' ? (
+                        <div className="space-y-5">
+                           <div className="space-y-2">
+                              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-4">Institutional Email</label>
+                              <div className="relative group">
+                                 <Mail className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-primary transition-colors" />
+                                 <input type="email" value={institutionEmail} onChange={(e) => {setInstitutionEmail(e.target.value); setError(null);}} placeholder="auditor@neurosignal.org" className="w-full h-16 bg-white dark:bg-slate-900 border-2 border-border/50 rounded-[2rem] pl-16 pr-6 text-sm font-bold text-foreground focus:border-primary outline-none transition-all" />
+                              </div>
+                           </div>
+                           <div className="space-y-2">
+                              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-4">Master Clinical Key (NS-XXXXXX)</label>
+                              <div className="relative group">
+                                 <Key className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-primary transition-colors" />
+                                 <input type="text" value={clinicalKey} onChange={(e) => {setClinicalKey(e.target.value.toUpperCase()); setError(null);}} placeholder="NS-XXXXXX" className="w-full h-16 bg-white dark:bg-slate-900 border-2 border-border/50 rounded-[2rem] pl-16 pr-8 text-base font-mono font-black text-foreground focus:border-primary outline-none transition-all" />
+                              </div>
+                           </div>
+                           <button onClick={handleHospitalLogin} disabled={loading} className="w-full h-16 bg-primary text-white rounded-[2rem] font-black text-[10px] uppercase tracking-[0.3em] shadow-2xl flex items-center justify-center gap-4 active:scale-95 transition-all">
+                              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : <>Access Clinical Node <ArrowRight className="h-5 w-5" /></>}
+                           </button>
+                        </div>
+                     ) : (
+                        <div className="space-y-4">
+                           <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-2 block">Practitioner Email (6-Digit Login Code)</label>
+                           <div className="flex gap-2">
+                              <input
+                                type="email"
+                                value={practitionerEmail}
+                                onChange={(e) => { setPractitionerEmail(e.target.value); setError(null); }}
+                                placeholder="practitioner@clinic.org"
+                                className="flex-1 h-14 bg-white dark:bg-slate-900 border-2 border-border/50 rounded-2xl px-4 text-xs font-bold outline-none focus:border-emerald-500"
+                              />
+                              <button
+                                onClick={() => handleSendPractitionerLink()}
+                                disabled={loading}
+                                className="px-5 h-14 bg-emerald-600 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-700 transition-all disabled:opacity-50"
+                              >
+                                {loading ? "..." : "Send Code"}
+                              </button>
+                           </div>
+                        </div>
+                     )}
                      {!isMobileClient && (
                        <>
-                         <button onClick={handleGoogleLogin} disabled={loading} className="w-full h-20 bg-white dark:bg-slate-800 border-2 border-border/50 rounded-3xl flex items-center justify-center gap-4 hover:border-primary/50 transition-all font-bold group disabled:opacity-50">
+                         <div className="relative py-2">
+                            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/50"></div></div>
+                            <div className="relative flex justify-center text-[10px] uppercase font-black text-slate-400 bg-[#F8FAFC] dark:bg-[#0F172A] px-4 tracking-widest text-center">
+                              Or Single Sign-On
+                            </div>
+                         </div>
+                         <button onClick={handleGoogleLogin} disabled={loading} className="w-full h-16 bg-white dark:bg-slate-800 border-2 border-border/50 rounded-3xl flex items-center justify-center gap-4 hover:border-primary/50 transition-all font-bold group disabled:opacity-50">
                             {loading ? <Loader2 className="h-6 w-6 animate-spin text-primary" /> : (
                                <>
                                  <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="h-6 w-6 group-hover:scale-110 transition-transform" />
@@ -392,62 +436,26 @@ export default function LoginPage() {
                                </>
                             )}
                          </button>
-                         <div className="relative py-4">
-                            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/50"></div></div>
-                            <div className="relative flex justify-center text-[10px] uppercase font-black text-slate-400 bg-[#F8FAFC] dark:bg-[#0F172A] px-4 tracking-widest text-center">
-                              {loginMode === 'individual' ? "Or 6-Digit Email Access Code" : "Or Direct Clinical Key"}
-                            </div>
-                         </div>
                        </>
-                     )}
-                     {isMobileClient && (
-                       <div className="text-[10px] uppercase font-black text-slate-400 tracking-widest text-center">
-                         {loginMode === 'individual' ? "6-Digit Email Access Code" : "Direct Clinical Key Gateway"}
-                       </div>
-                     )}
-                     {loginMode === 'hospital' && (
-                        <button
-                          type="button"
-                          onClick={() => { setStep(2); setError(null); }}
-                          className="w-full h-14 bg-slate-100 dark:bg-slate-800 border border-border/60 rounded-2xl text-[10px] font-black uppercase tracking-widest text-foreground hover:border-primary/40 transition-all"
-                        >
-                          Enter Email &amp; Clinical Key Directly
-                        </button>
-                     )}
-                     {loginMode === 'individual' && (
-                        <div className="flex gap-2">
-                           <input
-                             type="email"
-                             value={practitionerEmail}
-                             onChange={(e) => { setPractitionerEmail(e.target.value); setError(null); }}
-                             placeholder="practitioner@clinic.org"
-                             className="flex-1 h-14 bg-white dark:bg-slate-900 border-2 border-border/50 rounded-2xl px-4 text-xs font-bold outline-none focus:border-emerald-500"
-                           />
-                           <button
-                             onClick={() => handleSendPractitionerLink()}
-                             disabled={loading}
-                             className="px-5 h-14 bg-emerald-600 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-700 transition-all disabled:opacity-50"
-                           >
-                             {loading ? "..." : "Send Code"}
-                           </button>
-                        </div>
                      )}
                   </motion.div>
                 ) : (
                   <motion.div key="step2" initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="space-y-8">
-                     <div className={cn(
-                        "p-5 border rounded-[2rem] flex items-center gap-4",
-                        loginMode === 'hospital' ? "bg-blue-50 border-blue-200" : "bg-emerald-50 border-emerald-200"
-                     )}>
-                        <div className={cn("h-10 w-10 rounded-full flex items-center justify-center text-white shrink-0 shadow-lg", loginMode === 'hospital' ? 'bg-[#2563EB]' : 'bg-[#059669]')}>
-                           <ShieldCheck className="h-5 w-5" />
-                        </div>
-                        <div className="min-w-0">
-                           <p className={cn("text-[9px] font-black uppercase tracking-widest", loginMode === 'hospital' ? 'text-blue-600' : 'text-emerald-600')}>Identity Linked</p>
-                           <p className="text-xs font-bold text-slate-700 truncate">{googleUser?.email || institutionEmail || practitionerEmail || "auditor@neurosignal.org"}</p>
-                        </div>
-                        <button onClick={() => setStep(1)} className="ml-auto text-[10px] font-black text-slate-400 hover:text-primary">Change</button>
-                     </div>
+                     {(googleUser?.email || emailLinkSent) && (
+                       <div className={cn(
+                          "p-5 border rounded-[2rem] flex items-center gap-4",
+                          loginMode === 'hospital' ? "bg-blue-50 border-blue-200" : "bg-emerald-50 border-emerald-200"
+                       )}>
+                          <div className={cn("h-10 w-10 rounded-full flex items-center justify-center text-white shrink-0 shadow-lg", loginMode === 'hospital' ? 'bg-[#2563EB]' : 'bg-[#059669]')}>
+                             <ShieldCheck className="h-5 w-5" />
+                          </div>
+                          <div className="min-w-0">
+                             <p className={cn("text-[9px] font-black uppercase tracking-widest", loginMode === 'hospital' ? 'text-blue-600' : 'text-emerald-600')}>Identity Linked</p>
+                             <p className="text-xs font-bold text-slate-700 truncate">{googleUser?.email || practitionerEmail}</p>
+                          </div>
+                          <button onClick={() => setStep(1)} className="ml-auto text-[10px] font-black text-slate-400 hover:text-primary">Change</button>
+                       </div>
+                     )}
 
                      {loginMode === 'hospital' ? (
                         <div className="space-y-6">

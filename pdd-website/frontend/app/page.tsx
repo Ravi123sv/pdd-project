@@ -26,7 +26,7 @@ export default function RootPage() {
     const timer = setTimeout(() => {
       setIsLoading(false);
       if (isStandalone) {
-        router.push("/onboarding");
+        router.push("/auth/login");
       }
     }, 2500);
 
