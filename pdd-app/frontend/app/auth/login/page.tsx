@@ -547,7 +547,7 @@ export default function LoginPage() {
                 <button
                     onClick={() => {
                         setLoginMode('hospital');
-                        setStep(2);
+                        setStep(1);
                         setClinicalKey('NS-884920');
                         setError("[AUDITOR MODE] MASTER CREDENTIALS PRE-FILLED. CLICK ACCESS TO VERIFY HUB.");
                     }}
