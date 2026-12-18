@@ -27,7 +27,7 @@ import { api } from "../../../lib/api/client";
 import { LOGO_URL } from "../../../lib/utils";
 
 import { auth, googleProvider } from "../../../lib/firebase";
-import { signInWithPopup, getRedirectResult, User as FirebaseUser } from "firebase/auth";
+import { signInWithPopup, User as FirebaseUser } from "firebase/auth";
 import Link from "next/link";
 
 function cn(...inputs: ClassValue[]) {
@@ -71,25 +71,25 @@ export default function LoginPage() {
         }
     };
     checkHub();
-
-    // 3. Complete Firebase Redirect Sign-In if returning from legacy OAuth
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result?.user) {
-          setGoogleUser(result.user);
-          setStep(2);
-        }
-      })
-      .catch(() => {
-        // Ignore stale partitioned sessionStorage redirect errors
-      });
   }, [isAuthenticated, router, checkSession]);
 
   const handleGoogleLogin = async () => {
     console.log("[LOGIN] Initializing Handshake...");
-    setLoading(true);
     setError(null);
     setEmailLinkSent(false);
+
+    const isCapacitor = !!(window as any).Capacitor?.isNativePlatform?.();
+    if (isCapacitor) {
+      if (loginMode === 'hospital') {
+        setStep(2);
+        setError("Google popup OAuth is disabled inside embedded Android WebView. Sign in directly below with Email & Clinical Key.");
+      } else {
+        setError("Use the 6-Digit Email Access Code below for instant practitioner sign-in in Android APK.");
+      }
+      return;
+    }
+
+    setLoading(true);
     try {
       const result = await signInWithPopup(auth, googleProvider);
       if (!result.user) throw new Error("ID retrieval failed.");

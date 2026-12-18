@@ -32,14 +32,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       document.documentElement.classList.add("dark");
     }
 
-    // 3. Service Worker Registration (Offline Support)
+    // 3. Service Worker Registration & Cache-Busting Update Check
     if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      window.addEventListener('load', () => {
+      const isCapacitor = !!(window as any).Capacitor?.isNativePlatform?.();
+      if (isCapacitor) {
+        navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
+      } else {
         const swPath = window.location.pathname.startsWith('/pdd-project') ? '/pdd-project/sw.js' : '/sw.js';
-        navigator.serviceWorker.register(swPath)
-          .then(reg => console.log('NeuroSignal SW Active:', reg.scope))
-          .catch(err => console.warn('SW Handshake Failed:', err));
-      });
+        navigator.serviceWorker.register(swPath, { updateViaCache: 'none' })
+          .then((reg) => reg.update().catch(() => {}))
+          .catch((err) => console.warn('SW Handshake Failed:', err));
+      }
     }
 
     setMounted(true);
